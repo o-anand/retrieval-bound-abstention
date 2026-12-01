@@ -1,0 +1,80 @@
+{
+  "frames": 10,
+  "command": "python -I harness/score_e01.py --arm {arm} --seed {seed}",
+  "ts": "2026-11-30T19:44:09",
+  "arms": {
+    "dense": {
+      "ok": true,
+      "run_id": "R0337",
+      "metrics": {
+        "auroc": 0.4540873460246361,
+        "ok": true,
+        "smoke": true
+      }
+    },
+    "lex": {
+      "ok": true,
+      "run_id": "R0094",
+      "metrics": {
+        "auroc": 0.5621500559910414,
+        "ok": true,
+        "smoke": true
+      }
+    },
+    "rankmean": {
+      "ok": true,
+      "run_id": "R0055",
+      "metrics": {
+        "auroc": 0.5298152295632699,
+        "ok": true,
+        "smoke": true
+      }
+    },
+    "rmp": {
+      "ok": true,
+      "run_id": "R0085",
+      "metrics": {
+        "auroc": 0.4741041433370661,
+        "ok": true,
+        "smoke": true
+      }
+    },
+    "qonly": {
+      "ok": true,
+      "run_id": "R0344",
+      "metrics": {
+        "auroc": 0.44666853303471443,
+        "ok": true,
+        "smoke": true
+      }
+    },
+    "product": {
+      "ok": true,
+      "run_id": "R0003",
+      "metrics": {
+        "auroc": 0.5628499440089586,
+        "ok": true,
+        "smoke": true
+      }
+    },
+    "floor": {
+      "ok": true,
+      "run_id": "R0148",
+      "metrics": {
+        "auroc": 0.5482922732362822,
+        "ok": true,
+        "smoke": true
+      }
+    },
+    "speaker": {
+      "ok": true,
+      "run_id": "R0362",
+      "metrics": {
+        "auroc": 0.5827267637178052,
+        "ok": true,
+        "smoke": true
+      }
+    }
+  },
+  "all_ok": true
+}

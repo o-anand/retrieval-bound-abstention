@@ -1,0 +1,42 @@
+{
+  "status": "PASS",
+  "checks": [
+    {
+      "check": "A/A band",
+      "spread": 0.0,
+      "basis": "max |A/A value - median|",
+      "limit": 0.001,
+      "pass": true
+    },
+    {
+      "check": "negative control (shuffle)",
+      "mean": 0.46735379789553794,
+      "band": [
+        0.35,
+        0.65
+      ],
+      "pass": true
+    },
+    {
+      "check": "positive control",
+      "diff": 0.40080355661612665,
+      "expect": "higher",
+      "pass": true
+    },
+    {
+      "check": "noise floor",
+      "sd": 0.13663672000710636,
+      "basis": "sd of paired differences (pilot_pair rows)",
+      "mde": 0.065,
+      "n_required_per_arm": 37,
+      "n_planned_per_arm": 40,
+      "pass": true
+    }
+  ],
+  "baseline_sigma": 0.13663672000710636,
+  "inputs_sha256": {
+    "design": "9d174551d28559137f4def09c42cdb3a0d43201aae1b89ff03f6c37b30dd8620",
+    "results": "785577b2979e86649b9d5e92da9917ba19347d16147840f6d47706bbb0cdba0f"
+  },
+  "generated_by": "verdict.py pilot"
+}

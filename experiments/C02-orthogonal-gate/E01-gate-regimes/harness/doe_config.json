@@ -1,0 +1,51 @@
+{
+ "design": "ab",
+ "arms": [
+  "dense",
+  "speaker",
+  "product",
+  "floor",
+  "rmp",
+  "lex",
+  "rankmean",
+  "qonly"
+ ],
+ "n_seeds": 40,
+ "controls": {
+  "aa": {
+   "replicates": 3,
+   "arm": "dense_aa"
+  },
+  "neg_control": {
+   "replicates": 5,
+   "arms": [
+    "shuffle"
+   ]
+  },
+  "pos_control": {
+   "replicates": 4,
+   "arm": "oracle"
+  },
+  "pilot_pair": {
+   "replicates": 3,
+   "arms": [
+    "dense",
+    "product"
+   ]
+  }
+ },
+ "expect_interactions": [],
+ "holdout_seeds": [
+  100,
+  101,
+  102,
+  103,
+  104,
+  105,
+  106,
+  107,
+  108,
+  109
+ ],
+ "random_seed": 0
+}

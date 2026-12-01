@@ -1,0 +1,56 @@
+{
+ "date": "2026-11-30",
+ "when": "after cache build, before any score was read",
+ "sample": "30 near-miss traps, random.Random(5)",
+ "invalid_ids": {
+  "nm-detail": [
+   0,
+   1,
+   3,
+   4,
+   7,
+   13,
+   23,
+   26,
+   29
+  ],
+  "nm-entity": [
+   19
+  ]
+ },
+ "valid_ids": {
+  "nm-detail": [
+   11,
+   27
+  ],
+  "nm-entity": [
+   5,
+   6,
+   8,
+   9,
+   12,
+   14,
+   15,
+   16,
+   17,
+   18,
+   20,
+   21,
+   22,
+   25,
+   28
+  ],
+  "nm-time": [
+   2,
+   10,
+   24
+  ]
+ },
+ "rates": {
+  "nm-detail": "2/11 valid",
+  "nm-entity": "15/16 valid",
+  "nm-time": "3/3 valid"
+ },
+ "note": "Invalid = meaning kept, question still answerable from the evidence. Several valid traps are unnatural (e.g. 'my ghost', 'Tuesdays and Bus'); garbled wording may lower dense cosine and favour dense in R3.",
+ "action": "R3 primary traps = nm-entity + nm-time + I9 syn traps (KU/TR sources); nm-detail reported as a separate, non-primary stratum."
+}

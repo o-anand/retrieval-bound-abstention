@@ -1,0 +1,210 @@
+{
+ "design_type": "ab",
+ "why": "One reader pass (2 prompts per question) feeds every arm, so arms differ only in the order of answering: fully paired on the same questions, cheapest possible comparison.",
+ "candidates": [
+  {
+   "name": "single reader pass, 6 arms ranked on the same outputs, paired cluster bootstrap",
+   "runs": 1,
+   "assumption": "gate arms reuse one forced-answer output; abstention only changes the order",
+   "failure_modes": "correctness metric noise (token F1) affects all arms alike; checked by threshold sensitivity",
+   "decision": "chosen"
+  },
+  {
+   "name": "separate reader run per arm with the gate deciding the prompt",
+   "runs": 5,
+   "assumption": "",
+   "failure_modes": "5x GPU cost, adds reader noise between arms",
+   "decision": "rejected: no added information, gates do not change the reader input"
+  },
+  {
+   "name": "7B reader on Kaggle",
+   "runs": 1,
+   "assumption": "",
+   "failure_modes": "remote queue latency; 3B local is enough to rank gates",
+   "decision": "rejected: time budget; reported as boundary"
+  }
+ ],
+ "doe_config": {
+  "design": "ab",
+  "arms": [
+   "cascade",
+   "prompt",
+   "dense",
+   "speaker",
+   "product",
+   "provenance"
+  ],
+  "n_seeds": 20,
+  "controls": {
+   "aa": {
+    "replicates": 3,
+    "arm": "dense_aa"
+   },
+   "neg_control": {
+    "replicates": 5,
+    "arms": [
+     "random"
+    ]
+   },
+   "pos_control": {
+    "replicates": 3,
+    "arm": "oracle"
+   }
+  },
+  "expect_interactions": [],
+  "holdout_seeds": [],
+  "random_seed": 0
+ },
+ "power_output": "n fixed by the sample (350 main questions, 20 units: 10 LoCoMo conversations + 10 LME buckets). Expected base error ~.5-.6 (traps 150/350 plus reader misses). Paired AURC differences between orderings of the same outputs have SD ~.02-.03 under cluster bootstrap (estimate from E01 AUROC spread scaled by base error); MDE .02 is near the resolution limit, so NO_DIFFERENCE/INCONCLUSIVE are expected outcomes and reported as such. verdict.py on 20 per-unit AURCs is descriptive; aurc_e03.py (pooled paired cluster bootstrap, Holm over 4 baselines) decides H.",
+ "analysis": {
+  "baseline": "cascade",
+  "candidate": "dense",
+  "arm_col": "arm",
+  "metric": "aurc",
+  "higher_is_better": false,
+  "test": "paired",
+  "pair_col": "seed",
+  "cluster_col": null,
+  "alpha": 0.05,
+  "sided": "two",
+  "mde": 0.02,
+  "n_per_arm": 20,
+  "adopt_min": 0.0,
+  "equivalence_margin": 0.02,
+  "confirmation_required": false,
+  "guardrails": [],
+  "control_bands": {
+   "aa_max_diff": 0.001
+  },
+  "must_match": [
+   "reader",
+   "ctx"
+  ],
+  "controls": {
+   "aa": {},
+   "neg_control": {
+    "band": [
+     0.2,
+     0.9
+    ]
+   },
+   "pos_control": {
+    "arm": "oracle",
+    "reference": "dense",
+    "expect": "lower"
+   }
+  },
+  "arms": [
+   "cascade",
+   "prompt",
+   "dense",
+   "speaker",
+   "product",
+   "provenance"
+  ],
+  "h_decision": "harness/aurc_e03.py decides H (see its docstring); verdict.py is descriptive."
+ },
+ "parity": {
+  "tuning_budget": {
+   "cascade": "none: E01 scores, tau leave-one-unit-out from E01",
+   "prompt": "none: E01 scores, tau leave-one-unit-out from E01",
+   "dense": "none: E01 scores, tau leave-one-unit-out from E01",
+   "speaker": "none: E01 scores, tau leave-one-unit-out from E01",
+   "product": "none: E01 scores, tau leave-one-unit-out from E01",
+   "provenance": "none: E01 scores, tau leave-one-unit-out from E01"
+  },
+  "inputs_features": {
+   "cascade": "same top-5 turns, same reader output",
+   "prompt": "same top-5 turns, same reader output",
+   "dense": "same top-5 turns, same reader output",
+   "speaker": "same top-5 turns, same reader output",
+   "product": "same top-5 turns, same reader output",
+   "provenance": "same top-5 turns, same reader output"
+  },
+  "training_treatment": {
+   "cascade": "none",
+   "prompt": "none",
+   "dense": "none",
+   "speaker": "none",
+   "product": "none",
+   "provenance": "none"
+  },
+  "seeds_compute_time": {
+   "cascade": "one greedy pass",
+   "prompt": "one greedy pass",
+   "dense": "one greedy pass",
+   "speaker": "one greedy pass",
+   "product": "one greedy pass",
+   "provenance": "one greedy pass"
+  },
+  "config_source": {
+   "prompt": "strongest simple prompt: explicit UNANSWERABLE option + confidence order by mean log-prob",
+   "cascade": "Om's spec: dense floor first, speaker among passing",
+   "dense": "raw top-1 cosine (every threshold = the floor gate)",
+   "speaker": "E01 spk",
+   "product": "E01 spk x dense",
+   "provenance": "answer words found in context"
+  }
+ },
+ "field_pitfalls": [
+  {
+   "pitfall": "raw dense not comparable across datasets",
+   "mitigation": "per-stratum results inside one dataset; cascade tau per dataset"
+  },
+  {
+   "pitfall": "F1 judge",
+   "mitigation": "sensitivity .3/.5/.7"
+  },
+  {
+   "pitfall": "BEAM wording artifact",
+   "mitigation": "separate stratum"
+  }
+ ],
+ "allowed_classB_fallbacks": [],
+ "diagnostics_planned": [
+  "per-stratum AURC (speaker, absence, near-miss, answerable-only, BEAM)",
+  "risk-coverage curves",
+  "F1 threshold sensitivity",
+  "prompt-only abstain rate per stratum",
+  "provenance (ALIEN) arm"
+ ],
+ "estimated_hours": 1.5,
+ "arm_settings": {
+  "cascade": {
+   "reader": "qwen2.5-3b-nf4",
+   "ctx": "top5"
+  },
+  "prompt": {
+   "reader": "qwen2.5-3b-nf4",
+   "ctx": "top5"
+  },
+  "dense": {
+   "reader": "qwen2.5-3b-nf4",
+   "ctx": "top5"
+  },
+  "speaker": {
+   "reader": "qwen2.5-3b-nf4",
+   "ctx": "top5"
+  },
+  "product": {
+   "reader": "qwen2.5-3b-nf4",
+   "ctx": "top5"
+  },
+  "provenance": {
+   "reader": "qwen2.5-3b-nf4",
+   "ctx": "top5"
+  }
+ },
+ "confound_justification": {},
+ "stages": [
+  {
+   "name": "final"
+  }
+ ],
+ "smoke_check": {
+  "frames": 1,
+  "skip_reason": null
+ },
+ "run_command": "python -I harness/score_e03.py --arm {arm} --seed {seed}",
+ "review_log": []
+}

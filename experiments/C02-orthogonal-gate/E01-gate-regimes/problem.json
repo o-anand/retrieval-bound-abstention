@@ -1,0 +1,88 @@
+{
+  "question": "Across three trap regimes, how does the product gate (speaker attribution score x raw dense top-1 cosine) compare with each single gate in separating answerable from unanswerable memory questions?",
+  "decision": "If the product gate matches or beats both single gates in every regime, the paper uses it as the abstention method and E03 shows it with a reader. Otherwise the paper reports a regime-dependent result and names the regime where both gates fail.",
+  "mode": "rigorous",
+  "autonomy": "L2",
+  "campaign": "experiments/C02-orthogonal-gate",
+  "risk_tier": "T0",
+  "domain_tags": [
+    "memory-qa",
+    "abstention",
+    "selective-prediction"
+  ],
+  "estimand": "Pooled AUROC (answerable = positive) per regime. R1 = LoCoMo cat 1-4 vs cat 5 (all 1986 questions). R2 = LongMemEval-S answerables vs 30 _abs, plus BEAM 100K+500K fact answerables (IE, KU, TR, MSR) vs 110 abstention questions. R3 = LongMemEval-S knowledge-update + temporal-reasoning answerables vs same-haystack near-miss traps and I9 synthetic traps built from them. Scores use only the question and its own haystack; no reader output.",
+  "hypothesis": {
+    "statement": "In each regime R1, R2 and R3, AUROC(product) - AUROC(b) differs from 0 for b in {speaker-only, dense-only}; dominance = every 95% cluster-bootstrap lower bound >= -0.02 and, per baseline, at least one regime with lower bound > 0.",
+    "sided": "two",
+    "sided_reason": "Two-sided: a loss in one regime changes the paper as much as a gain."
+  },
+  "rivals": [
+    {
+      "explanation": "The two signals are complementary: speaker carries R1, dense carries R2, and the product inherits both.",
+      "predicts": "product >= both baselines in R1 and R2; R3 unclear"
+    },
+    {
+      "explanation": "Near-miss traps defeat both signals (same haystack, same topic, same speaker).",
+      "predicts": "all gates near AUROC .5-.65 in R3; dominance fails or holds only trivially there"
+    },
+    {
+      "explanation": "Artifact: LME _abs dense separation comes from off-topic ShareGPT filler, so dense helps only on LME, not on the coherent BEAM conversations.",
+      "predicts": "dense AUROC high on LME _abs, near chance on BEAM abstention; product gain in R2 only from LME"
+    },
+    {
+      "explanation": "Artifact: the product is dominated by whichever factor has more spread, so it tracks one baseline.",
+      "predicts": "product AUROC equals one baseline within .01 in every regime"
+    }
+  ],
+  "primary_metric": {
+    "name": "auroc",
+    "higher_is_better": true,
+    "mde": 0.02,
+    "mde_reason": "Below .02 AUROC a reader-level difference in hallucination rate is not visible at 300 questions; .02 is also the non-inferiority margin."
+  },
+  "guardrails": [
+    {
+      "metric": "auroc per regime",
+      "limit": "product lower bound >= baseline - 0.02 in every regime"
+    }
+  ],
+  "budget": {
+    "hours": 1.5,
+    "review_reserve_pct": 15
+  },
+  "axes": {
+    "run_cost": "CPU scoring under 10 s per arm once the cache exists; cache build about 20-40 min (BEAM encoding).",
+    "factor_geometry": "One factor: gate score (dense, speaker, product; secondary: floor, rmp). Discrete.",
+    "noise_drift": "Deterministic scoring. Noise = sampling of conversations/haystacks, handled by cluster bootstrap and per-cluster paired tests.",
+    "batch_or_sequential": "batch"
+  },
+  "metric_type": "quantitative",
+  "execution_driver": "local_code",
+  "constraints": "No paid API. No reader. BEAM-1M is a locked holdout, not read before the confirmation step. No threshold or weight fit on test clusters: product and rmp have no parameters; the floor arm fits its cutoff leave-one-cluster-out.",
+  "secondary_arms": {
+    "floor": "two-stage gate: rank first by dense_top1 >= tau, then by speaker; tau = 10th percentile of answerable dense_top1 in all other clusters (leave-one-cluster-out)",
+    "rmp": "ALIEN origin (forensic random-match probability): dense_top1 on own haystack minus mean dense_top1 of the same question on 10 foreign haystacks of the same dataset"
+  },
+  "priors": {
+    "from_experiments": [
+      "001-queryshift-v2-proxy-I9",
+      "001-queryshift-v2-proxy-I1",
+      "001-queryshift-v2-proxy-I3"
+    ],
+    "estimated_sigma": null,
+    "sigma_basis": null,
+    "top_surprises": [
+      "001-queryshift-v2-proxy-I3: Raw dense top-1 cosine separates LongMemEval real _abs at AUROC .948 (n=30) while synthetic traps reach only ~.61; z-normalising against the tail destroys this signal (.536). On LoCoMo all retrieval scores are at or below chance.",
+      "001-queryshift-v2-proxy-I1: Pooled over folds, per-cell cutoffs shrink FAR spread across arm x d cells about 3x (SD .025 -> .007 at target .10) at no coverage cost, but the absolute error gain (.012) is below the .02 MDE because a global cutoff already lands within 2 points."
+    ],
+    "designs_used": [
+      "ab -> KILL",
+      "ab -> KILL",
+      "ab -> KILL"
+    ],
+    "process_fixes": [
+      "Never chain run_harness main + verdict.py final in the same command as the pilot gate; run check_state.py next alone after the pilot and stop on any failure. When n is capped by the data, write that cap into design.json so a pilot shortfall goes to the gate question up front.",
+      "Check events per cell per fold before choosing a fold-level rate metric; with <20 traps per cell per fold, pool held-out predictions across folds and bootstrap by conversation. Harness: EXP_SMOKE is set to '0' in normal rows; parse it as int."
+    ]
+  }
+}

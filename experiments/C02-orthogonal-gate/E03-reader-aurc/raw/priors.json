@@ -1,0 +1,26 @@
+{
+ "from_experiments": [
+  "001-queryshift-v2-proxy-I9",
+  "001-queryshift-v2-proxy-I1",
+  "001-queryshift-v2-proxy-I3",
+  "E01-gate-regimes",
+  "E02-artifact-table"
+ ],
+ "estimated_sigma": 0.22,
+ "sigma_basis": "other metrics with the same tags",
+ "top_surprises": [
+  "E02-artifact-table: the coverage drop is concentrated: 14/30 traps lose >.3, top 5 carry 44%; BEAM vs LME filler gap only +.12 (lower .024)",
+  "E01-gate-regimes: LME _abs dense .948 was a haystack-coverage artifact (traps ~32% embedded); full haystack gives .678"
+ ],
+ "designs_used": [
+  "ab -> KILL",
+  "ab -> KILL",
+  "ab -> KILL",
+  "ab -> INCONCLUSIVE",
+  "ab -> ADOPT"
+ ],
+ "process_fixes": [
+  "A/A arm must pin the unit (same trap each replicate), not ride the control seed",
+  "assert equal haystack coverage per class and cached-vs-live embedding identity before any proxy reads a score"
+ ]
+}

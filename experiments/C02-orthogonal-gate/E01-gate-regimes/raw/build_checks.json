@@ -1,0 +1,59 @@
+{
+ "pipelines": {
+  "locomo_q": {
+   "n": 30,
+   "max_abs_1_minus_cos": 3.3915042877197266e-05,
+   "pass": true
+  },
+  "locomo_turn": {
+   "n": 30,
+   "max_abs_1_minus_cos": 5.537271499633789e-05,
+   "pass": true
+  },
+  "lme_q": {
+   "n": 30,
+   "max_abs_1_minus_cos": 4.690885543823242e-05,
+   "pass": true
+  },
+  "lme_turn": {
+   "n": 30,
+   "max_abs_1_minus_cos": 3.361701965332031e-05,
+   "pass": true
+  },
+  "lme_syn_q": {
+   "n": 30,
+   "max_abs_1_minus_cos": 5.8650970458984375e-05,
+   "pass": true
+  }
+ },
+ "lme_turns": {
+  "total_unique": 199509,
+  "dropped_no_embedding": 10007
+ },
+ "counts": {
+  "R1:locomo:ans": 1540,
+  "R1:locomo:trap": 446,
+  "R2:lme:ans": 440,
+  "R2:lme:trap": 30,
+  "R3:lme:ans": 199,
+  "R3:lme:trap": 336,
+  "R2:beam:ans": 440,
+  "R2:beam:trap": 110
+ },
+ "kinds": {
+  "cat2": 321,
+  "cat3": 96,
+  "cat1": 282,
+  "cat4": 841,
+  "cat5": 446,
+  "ans": 910,
+  "abs": 140,
+  "nm-entity": 91,
+  "nm-detail": 99,
+  "nm-time": 8,
+  "syn-detail": 227,
+  "syn-entity": 64,
+  "syn-time": 9
+ },
+ "count_mismatch": {}
+}

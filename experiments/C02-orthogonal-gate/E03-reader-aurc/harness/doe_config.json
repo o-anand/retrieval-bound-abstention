@@ -1,0 +1,31 @@
+{
+ "design": "ab",
+ "arms": [
+  "cascade",
+  "prompt",
+  "dense",
+  "speaker",
+  "product",
+  "provenance"
+ ],
+ "n_seeds": 20,
+ "controls": {
+  "aa": {
+   "replicates": 3,
+   "arm": "dense_aa"
+  },
+  "neg_control": {
+   "replicates": 5,
+   "arms": [
+    "random"
+   ]
+  },
+  "pos_control": {
+   "replicates": 3,
+   "arm": "oracle"
+  }
+ },
+ "expect_interactions": [],
+ "holdout_seeds": [],
+ "random_seed": 0
+}

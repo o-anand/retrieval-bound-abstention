@@ -1,0 +1,31 @@
+{
+ "E01-gate-regimes/harness/cache.json": {
+  "original_sha256": "006a1062c82503b7465c2203f49b3e68543437263eb7cecd16610babdeec569f",
+  "released_sha256": "ed28123f635e685b0813da6bfecac07468729b325f911a323dfdb5716e5ff89b",
+  "removed_keys": [
+   "q"
+  ]
+ },
+ "E01-gate-regimes/harness/cache_holdout.json": {
+  "original_sha256": "c21bbac7e6b4195a565a52965bf2828bf05b80f9b9ac449bb6d495f0da7ffda5",
+  "released_sha256": "b7e28209a60d9afb2ec40b15f2df8d717d1451e501ceeb1152b821121b8326a1",
+  "removed_keys": [
+   "q"
+  ]
+ },
+ "E01-gate-regimes/raw/lme_items_v1cover.json": {
+  "original_sha256": "eae25541b1580d857e7de00472b76e1ceb9ae5327b895cbb680ceaa9c9284a3e",
+  "released_sha256": "379dbf22569b4bf164ef1e0eb8af528132a2740992ca368898730b037f0fc262",
+  "removed_keys": [
+   "q"
+  ]
+ },
+ "E03-reader-aurc/scores/e03_scored.json": {
+  "replaces": {
+   "harness/sample.json": "d901f412c68d824d694123c9c8927016de643a1e1f8030a60e71fd141a21115f",
+   "raw/reader.jsonl": "3249bf090aeda7739aa3174612e5fd797e962573ab8333fc63a67eb0b7f02aec",
+   "raw/reader_q7.jsonl": "4355716320fc63b3cbce053e54a5f775008fbadc3920a55fce6603231249953b"
+  },
+  "released_sha256": "304520a6676fd320f603a198da8bd284ba54e3f65c9ceb8eb623daba514088bc"
+ }
+}

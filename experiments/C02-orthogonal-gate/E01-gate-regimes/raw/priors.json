@@ -1,0 +1,22 @@
+{
+ "from_experiments": [
+  "001-queryshift-v2-proxy-I9",
+  "001-queryshift-v2-proxy-I1",
+  "001-queryshift-v2-proxy-I3"
+ ],
+ "estimated_sigma": null,
+ "sigma_basis": null,
+ "top_surprises": [
+  "001-queryshift-v2-proxy-I3: Raw dense top-1 cosine separates LongMemEval real _abs at AUROC .948 (n=30) while synthetic traps reach only ~.61; z-normalising against the tail destroys this signal (.536). On LoCoMo all retrieval scores are at or below chance.",
+  "001-queryshift-v2-proxy-I1: Pooled over folds, per-cell cutoffs shrink FAR spread across arm x d cells about 3x (SD .025 -> .007 at target .10) at no coverage cost, but the absolute error gain (.012) is below the .02 MDE because a global cutoff already lands within 2 points."
+ ],
+ "designs_used": [
+  "ab -> KILL",
+  "ab -> KILL",
+  "ab -> KILL"
+ ],
+ "process_fixes": [
+  "Never chain run_harness main + verdict.py final in the same command as the pilot gate; run check_state.py next alone after the pilot and stop on any failure. When n is capped by the data, write that cap into design.json so a pilot shortfall goes to the gate question up front.",
+  "Check events per cell per fold before choosing a fold-level rate metric; with <20 traps per cell per fold, pool held-out predictions across folds and bootstrap by conversation. Harness: EXP_SMOKE is set to '0' in normal rows; parse it as int."
+ ]
+}

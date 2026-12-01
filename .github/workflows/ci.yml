@@ -1,0 +1,34 @@
+name: reproduce
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      full:
+        description: "Also run the full reproduction (E01 + E02, about 15 min)"
+        type: boolean
+        default: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install
+        run: pip install -r requirements.txt -e ".[dev]"
+      - name: File integrity
+        run: sha256sum -c SHA256SUMS --quiet
+      - name: Unit tests and equivalence with the frozen analysis code
+        run: pytest
+      - name: Reproduce the pre-registered E03 verdicts and the post-hoc split
+        run: python -I reproduce/run_all.py --quick
+      - name: Full reproduction (E01 gate AUROC, BEAM-1M holdout, E02 coverage artifact)
+        if: github.event_name == 'workflow_dispatch' && inputs.full
+        run: python -I reproduce/run_all.py

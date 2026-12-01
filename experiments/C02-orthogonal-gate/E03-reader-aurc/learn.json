@@ -1,0 +1,8 @@
+{
+ "observed_noise": 0.03,
+ "runtime_minutes": 260,
+ "what_surprised_us": "the reader's own abstention ordering beat every retrieval gate with both readers (cascade - prompt +.084 3B, +.168 7B); only 40% of answerables had the gold in the top-5 turns",
+ "estimate_vs_actual": "time 120 min planned vs ~260 (7B replication added, 1.9 h GPU); P(H)=.25 predicted, H failed; 'beats prompt-only maybe' was wrong",
+ "process_fix": "measure gold-in-context recall of the retrieval stage (10 s CPU) before any reader run; it reveals the ceiling and a blanket-refusing abstain prompt",
+ "tracker_note": "check_state.py stopped at DESIGN; pilot/run done by hand (smoke logs in raw/), so no automatic registry record"
+}

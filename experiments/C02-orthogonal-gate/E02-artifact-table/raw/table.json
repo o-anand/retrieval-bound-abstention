@@ -1,0 +1,152 @@
+{
+ "B": 2000,
+ "rows": {
+  "A1 LME _abs, partial coverage (v1)": {
+   "auroc": 0.9483333333333334,
+   "ci": [
+    0.9050112845556195,
+    0.9804545454545455
+   ],
+   "n_ans": 440,
+   "n_trap": 30,
+   "clusters": 441,
+   "mean_top1_ans": 0.5388659234412692,
+   "mean_top1_trap": 0.2721919407447179,
+   "gap_ans_minus_trap": 0.26667398269655124
+  },
+  "A2 LME _abs, full coverage": {
+   "auroc": 0.6776515151515151,
+   "ci": [
+    0.5754255448866789,
+    0.7744967963888806
+   ],
+   "n_ans": 440,
+   "n_trap": 30,
+   "clusters": 441,
+   "mean_top1_ans": 0.5388659234412692,
+   "mean_top1_trap": 0.45101552953322727,
+   "gap_ans_minus_trap": 0.08785039390804189
+  },
+  "B1 BEAM 100K+500K abstention": {
+   "auroc": 0.5547314049586777,
+   "ci": [
+    0.49264101239669417,
+    0.6166947314049587
+   ],
+   "n_ans": 440,
+   "n_trap": 110,
+   "clusters": 55,
+   "mean_top1_ans": 0.6508105517788367,
+   "mean_top1_trap": 0.628228384256363,
+   "gap_ans_minus_trap": 0.022582167522473773
+  },
+  "B2 BEAM-1M abstention (holdout)": {
+   "auroc": 0.4679081632653061,
+   "ci": [
+    0.3898380102040816,
+    0.5447691326530611
+   ],
+   "n_ans": 280,
+   "n_trap": 70,
+   "clusters": 35,
+   "mean_top1_ans": 0.6836064827229296,
+   "mean_top1_trap": 0.6905334872858865,
+   "gap_ans_minus_trap": -0.006927004562956918
+  },
+  "C1 LME nm-entity near-miss (KU/TR answerables)": {
+   "auroc": 0.5851786404550223,
+   "ci": [
+    0.5278603803330377,
+    0.6405212150980466
+   ],
+   "n_ans": 199,
+   "n_trap": 91,
+   "clusters": 199,
+   "mean_top1_ans": 0.5190234838718146,
+   "mean_top1_trap": 0.48222028324892235,
+   "gap_ans_minus_trap": 0.036803200622892274
+  },
+  "C2 LME nm-time near-miss (KU/TR answerables)": {
+   "auroc": 0.6903266331658291,
+   "ci": [
+    0.47519786432160804,
+    0.8594221105527639
+   ],
+   "n_ans": 199,
+   "n_trap": 8,
+   "clusters": 199,
+   "mean_top1_ans": 0.5190234838718146,
+   "mean_top1_trap": 0.44910505041480064,
+   "gap_ans_minus_trap": 0.06991843345701398
+  },
+  "C3 LME I9 syn swaps (KU/TR answerables)": {
+   "auroc": 0.6219503313669799,
+   "ci": [
+    0.5840446167404185,
+    0.6622515717858699
+   ],
+   "n_ans": 199,
+   "n_trap": 138,
+   "clusters": 199,
+   "mean_top1_ans": 0.5190234838718146,
+   "mean_top1_trap": 0.46277791974337207,
+   "gap_ans_minus_trap": 0.05624556412844256
+  },
+  "C4 LME nm-entity+time vs R2 answerables (440)": {
+   "auroc": 0.6333792470156107,
+   "ci": [
+    0.5837261245779981,
+    0.6815986659509845
+   ],
+   "n_ans": 440,
+   "n_trap": 99,
+   "clusters": 440,
+   "mean_top1_ans": 0.5388659234412692,
+   "mean_top1_trap": 0.4795443048380842,
+   "gap_ans_minus_trap": 0.05932161860318497
+  }
+ },
+ "contrasts": {
+  "a coverage: A1 - A2": {
+   "diff": 0.27068181818181825,
+   "ci95": [
+    0.1796778532344348,
+    0.3694916855631141
+   ],
+   "one_sided_lower95": 0.1929853256654331,
+   "claim": "lower > .15"
+  },
+  "b filler: A2 - B1": {
+   "diff": 0.12292011019283744,
+   "ci95": [
+    0.003732628464608899,
+    0.24481052398076436
+   ],
+   "one_sided_lower95": 0.024101006913229472,
+   "claim": "lower > 0"
+  },
+  "b' filler vs 1M: A2 - B2": {
+   "diff": 0.20974335188620902,
+   "ci95": [
+    0.07661146670789525,
+    0.3348644158990616
+   ],
+   "one_sided_lower95": 0.0978087458648683,
+   "claim": "lower > 0 (secondary)"
+  },
+  "c near-miss: A2 - C4": {
+   "diff": 0.04427226813590446,
+   "ci95": [
+    -0.07374550497578593,
+    0.1507843377450193
+   ],
+   "one_sided_lower95": -0.04990151812096727,
+   "claim": "rival c wins if upper < 0"
+  }
+ },
+ "decision": {
+  "claim_a_coverage": true,
+  "claim_b_filler": true,
+  "share_of_.948_gap_to_.5_explained_by_coverage": 0.6037512673200407
+ }
+}

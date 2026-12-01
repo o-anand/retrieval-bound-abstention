@@ -1,0 +1,27 @@
+{
+ "design": "ab",
+ "arms": [
+  "partial",
+  "full"
+ ],
+ "n_seeds": 30,
+ "controls": {
+  "aa": {
+   "replicates": 3,
+   "arm": "full_aa"
+  },
+  "neg_control": {
+   "replicates": 5,
+   "arms": [
+    "shuffle"
+   ]
+  },
+  "pos_control": {
+   "replicates": 3,
+   "arm": "oracle"
+  }
+ },
+ "expect_interactions": [],
+ "holdout_seeds": [],
+ "random_seed": 0
+}

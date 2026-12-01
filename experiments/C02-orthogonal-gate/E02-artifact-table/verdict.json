@@ -1,0 +1,103 @@
+{
+  "generated_by": "verdict.py final",
+  "inputs_sha256": {
+    "design": "3054fa33a43ef160b84e6925a35a3b1e6cbbc25764f5b48b02f2293164f81e5d",
+    "results": "ae359379889b8f5fbe95cb961fba87fa94b7f8843e01fe860cff01012f33e776"
+  },
+  "decision_rule": {
+    "alpha": 0.05,
+    "sided": "one",
+    "mde": 0.05,
+    "adopt_rule": "estimate_reaches_mde"
+  },
+  "instrument": {
+    "status": "PASS",
+    "checks": [
+      {
+        "check": "A/A band",
+        "spread": 0.0,
+        "basis": "max |A/A value - median|",
+        "limit": 0.001,
+        "pass": true
+      },
+      {
+        "check": "negative control (shuffle)",
+        "mean": 0.5413636363636363,
+        "band": [
+          0.0,
+          1.0
+        ],
+        "pass": true
+      },
+      {
+        "check": "positive control",
+        "diff": 0.3223484848484848,
+        "expect": "higher",
+        "pass": true
+      }
+    ]
+  },
+  "comparisons": [
+    {
+      "arm": "partial",
+      "test": "paired",
+      "diff": 0.27068181818181813,
+      "ci": [
+        0.18940231075698175,
+        0.3519613256066545
+      ],
+      "p": 4.079735937802682e-06,
+      "n_baseline": 30,
+      "n_candidate": 30,
+      "mean_baseline": 0.6776515151515152,
+      "mean_candidate": 0.9483333333333334,
+      "p_holm": 4.079735937802682e-06,
+      "label": "WIN"
+    }
+  ],
+  "guardrail_screen": {
+    "partial": {
+      "pass": true,
+      "checks": []
+    }
+  },
+  "primary": {
+    "arm": "partial",
+    "test": "paired",
+    "diff": 0.27068181818181813,
+    "ci": [
+      0.18940231075698175,
+      0.3519613256066545
+    ],
+    "p": 4.079735937802682e-06,
+    "n_baseline": 30,
+    "n_candidate": 30,
+    "mean_baseline": 0.6776515151515152,
+    "mean_candidate": 0.9483333333333334,
+    "p_holm": 4.079735937802682e-06,
+    "label": "WIN"
+  },
+  "guardrails": [],
+  "robustness": {
+    "alternatives": [
+      {
+        "analysis": "welch",
+        "significant_better": true
+      },
+      {
+        "analysis": "mann-whitney",
+        "significant_better": true
+      }
+    ],
+    "label": "robust"
+  },
+  "verdict": "ADOPT",
+  "action": "switch to partial after the user confirms promotion",
+  "anomalies": [
+    "anom-ff46a40f76",
+    "anom-e9f849c43b",
+    "anom-50fc469a20",
+    "anom-9346856849"
+  ],
+  "plain": "VERDICT: ADOPT\n\nWHAT WE TESTED:\nWe compared arm partial with the baseline full.\nThe main metric is auroc. A higher value is better.\nThe minimum useful gain is 0.05.\n\nRESULT:\nArm partial is better than full. The gain is larger than the minimum useful gain.\nArm partial gives 0.271 more auroc than full.\nThe 90% range for this difference is 0.189 to 0.352.\n\nWHAT TO DO:\nSwitch to partial.\nGet approval from the user before the switch.\n\nWARNINGS:\nThe check with other analysis methods gives: robust.\n\nSURPRISES (OPPORTUNITY QUEUE):\nseed_outlier: one run of full has robust z 5.4; no setting explains it.\nseed_outlier: one run of partial has robust z -19.4; no setting explains it.\nseed_outlier: one run of partial has robust z -9.4; no setting explains it.\nseed_outlier: one run of partial has robust z -3.6; no setting explains it.\nWe did not explain these results. /research can examine them as new hypotheses."
+}

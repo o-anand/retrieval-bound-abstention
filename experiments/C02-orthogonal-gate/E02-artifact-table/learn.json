@@ -1,0 +1,7 @@
+{
+ "observed_noise": 0.22,
+ "runtime_minutes": 25,
+ "what_surprised_us": "the coverage drop is concentrated: 14/30 traps lose >.3, top 5 carry 44%; BEAM vs LME filler gap only +.12 (lower .024)",
+ "estimate_vs_actual": "time 20 min planned vs ~25; effect predicted partial-full ~.27, actual .271 [.189,.352]; p_b .6 held barely",
+ "process_fix": "A/A arm must pin the unit (same trap each replicate), not ride the control seed"
+}

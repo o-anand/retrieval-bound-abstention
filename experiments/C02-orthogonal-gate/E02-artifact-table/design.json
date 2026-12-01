@@ -1,0 +1,153 @@
+{
+ "design_type": "ab",
+ "why": "Two coverage conditions on the same 470 items, paired per trap; the descriptive Section-4 table comes from harness/table_e02.py (cluster bootstrap) on cached E01 scores, CPU only, ~1 min.",
+ "candidates": [
+  {
+   "name": "paired ab, 30 traps x {partial, full}",
+   "runs": 60,
+   "assumption": "scores are cached and deterministic; unit = trap",
+   "failure_modes": "30 traps only; per-trap values share the answerable pool",
+   "decision": "chosen"
+  },
+  {
+   "name": "re-encode haystacks at 25/50/75/100% coverage (dose-response)",
+   "runs": 4,
+   "assumption": "",
+   "failure_modes": "GPU encode >20 min budget Om set",
+   "decision": "rejected: over the 20-minute budget"
+  },
+  {
+   "name": "new BEAM/near-miss sample",
+   "runs": 0,
+   "assumption": "",
+   "failure_modes": "no new data needed; E01 caches cover all rows",
+   "decision": "rejected: E02 is a table over existing scores"
+  }
+ ],
+ "doe_config": {
+  "design": "ab",
+  "arms": [
+   "partial",
+   "full"
+  ],
+  "n_seeds": 30,
+  "controls": {
+   "aa": {
+    "replicates": 3,
+    "arm": "full_aa"
+   },
+   "neg_control": {
+    "replicates": 5,
+    "arms": [
+     "shuffle"
+    ]
+   },
+   "pos_control": {
+    "replicates": 3,
+    "arm": "oracle"
+   }
+  },
+  "expect_interactions": [],
+  "holdout_seeds": [],
+  "random_seed": 0
+ },
+ "power_output": "Not sized by power: n is fixed by the data (30 LME _abs traps, 440 answerables). Expected per-trap paired diff ~.27 (E01 pooled), sd ~.25 -> d~1.1, 30 pairs gives power >.99 for claim a (lower > .15 needs diff well above .15). Claims b/c use the cluster bootstrap in table_e02.py (B=2000 seed 0). NOTE: E01 already showed the A1/A2 point values (.948/.678) before this design; claims a/b were written knowing those, so E02 is a confirmation table, not a blind test.",
+ "analysis": {
+  "baseline": "full",
+  "candidate": "partial",
+  "arm_col": "arm",
+  "metric": "auroc",
+  "higher_is_better": true,
+  "test": "paired",
+  "pair_col": "seed",
+  "cluster_col": null,
+  "alpha": 0.05,
+  "sided": "one",
+  "mde": 0.05,
+  "n_per_arm": 30,
+  "adopt_min": 0.15,
+  "equivalence_margin": null,
+  "confirmation_required": false,
+  "guardrails": [],
+  "control_bands": {
+   "aa_max_diff": 0.001
+  },
+  "must_match": [],
+  "controls": {
+   "aa": {},
+   "neg_control": {
+    "band": [
+     0.0,
+     1.0
+    ]
+   },
+   "pos_control": {
+    "arm": "oracle",
+    "reference": "full",
+    "expect": "higher"
+   }
+  },
+  "arms": [
+   "partial",
+   "full"
+  ]
+ },
+ "parity": {
+  "tuning_budget": {
+   "partial": "none (raw cosine)",
+   "full": "none"
+  },
+  "inputs_features": {
+   "partial": "same 470 items, same MiniLM encoder",
+   "full": "same"
+  },
+  "training_treatment": {
+   "partial": "none",
+   "full": "none"
+  },
+  "seeds_compute_time": {
+   "partial": "30 traps",
+   "full": "30 traps"
+  },
+  "config_source": {
+   "partial": "v1 b7 embeddings as shipped",
+   "full": "E01 full re-encode (|1-cos|<=6e-5 vs v1 on shared turns)"
+  }
+ },
+ "field_pitfalls": [
+  {
+   "pitfall": "claims written after the point values were seen",
+   "mitigation": "accepted_risk: stated in power_output and results; E02 is a reporting table"
+  }
+ ],
+ "allowed_classB_fallbacks": [],
+ "diagnostics_planned": [
+  "table_e02.py rows A1-C4 with mean top-1 per class",
+  "contrasts a, b, b', c"
+ ],
+ "estimated_hours": 0.3,
+ "arm_settings": {
+  "partial": {
+   "items": "lme470",
+   "encoder": "MiniLM-L6"
+  },
+  "full": {
+   "items": "lme470",
+   "encoder": "MiniLM-L6"
+  }
+ },
+ "confound_justification": {},
+ "stages": [
+  {
+   "name": "final"
+  }
+ ],
+ "smoke_check": {
+  "frames": 1,
+  "skip_reason": null
+ },
+ "run_command": "python -I harness/score_e02.py --arm {arm} --seed {seed}",
+ "review_log": [
+  "quick mode: no review. Neg control band is wide [0,1]: a single-trap value under shuffled labels is one draw, not an AUROC; the pooled shuffle check is in table_e02 sanity (expect ~.5)."
+ ]
+}

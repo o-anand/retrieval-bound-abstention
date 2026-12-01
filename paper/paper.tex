@@ -1,0 +1,562 @@
+% Abstain at the Reader, Not the Retriever.
+% Compile: tectonic -X compile paper.tex
+% Layout follows the ACL two-column format (A4, 11pt, Times via newtx).
+% Every number is copied from the frozen experiment outputs (tag c02-freeze-2026-12-01) or from
+% analysis/posthoc_lp_split.json. Section 4 is pre-registered only; Section 5 is post hoc only.
+\documentclass[11pt,a4paper,twocolumn]{article}
+
+\usepackage[a4paper,top=2.5cm,bottom=2.5cm,left=2.5cm,right=2.5cm,columnsep=0.6cm]{geometry}
+\usepackage{amsmath}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext}
+\usepackage{newtxmath}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[font=small,labelsep=colon,skip=5pt]{caption}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[round]{natbib}
+\usepackage{hyperref}
+
+\definecolor{linkblue}{HTML}{1B365D}
+\definecolor{boxgray}{HTML}{F5F5F5}
+\hypersetup{colorlinks=true,linkcolor=linkblue,citecolor=linkblue,urlcolor=linkblue}
+\urlstyle{same}
+
+\setlist{itemsep=1pt,topsep=2pt,parsep=0pt,leftmargin=12pt}
+\titleformat{\section}{\large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titleformat{\paragraph}[runin]{\normalsize\bfseries}{}{}{}[.]
+\titlespacing*{\section}{0pt}{11pt plus 3pt minus 1pt}{5pt plus 1pt}
+\titlespacing*{\subsection}{0pt}{8pt plus 2pt minus 1pt}{4pt plus 1pt}
+\titlespacing*{\paragraph}{0pt}{4pt plus 1pt}{0.5em}
+\pagestyle{plain}
+
+% Double-blind toggle: change \anonymousfalse to \anonymoustrue for an ARR / ACL / EMNLP submission.
+% It hides the author name and swaps every repository link for the anonymous mirror.
+\newcommand{\appref}[1]{Appendix~\ref{#1}}
+\newif\ifanonymous
+\anonymousfalse
+\newcommand{\repourl}{https://github.com/o-anand/retrieval-bound-abstention}
+\newcommand{\anonrepourl}{https://anonymous.4open.science/r/retrieval-bound-abstention}
+\newcommand{\anonymous}[2]{\ifanonymous#1\else#2\fi}  % \anonymous{blind text}{camera-ready text}
+\newcommand{\repo}{\anonymous{\url{\anonrepourl}}{\url{\repourl}}}
+\newcommand{\ci}[2]{\,[{#1},\allowbreak\,{#2}]}
+\setlength{\emergencystretch}{3em}
+\newcommand{\figref}[1]{Figure~\ref{#1}}
+\newcommand{\tabref}[1]{Table~\ref{#1}}
+\newcommand{\secref}[1]{Section~\ref{#1}}
+\raggedbottom
+
+\begin{document}
+
+\twocolumn[{%
+\centering
+{\Large\bfseries Abstain at the Reader, Not the Retriever:\\[3pt]
+Selective Prediction in Conversational-Memory QA Is Retrieval-Bound\par}
+\vspace{1.4em}
+{\large \anonymous{Anonymous submission}{Om Anand}\textsuperscript{$*$}\par}
+\vspace{0.3em}
+{\normalsize December 2026\par}
+\vspace{1.8em}
+}]
+{\renewcommand{\thefootnote}{\fnsymbol{footnote}}%
+\footnotetext[1]{Code, pre-registration manifests and sealed predictions: \repo.}}
+
+\begin{center}\bfseries Abstract\end{center}
+\vspace{-0.5em}
+{\small\leftskip=0.6cm\rightskip=0.6cm\noindent
+A memory-augmented assistant should decline questions its memory cannot answer. A common design scores the retrieved context \emph{before} the reader runs, using signals such as top-1 similarity (``is anything relevant here?'') or a speaker check (``did the named person actually say this?''), and abstains when the score is low. We test this design under a pre-registered protocol on three trap types (speaker swaps, absent facts and same-haystack near-misses) drawn from LoCoMo, LongMemEval and BEAM. Gates are scored first by discrimination (AUROC) and then by end-to-end selective risk with a real reader (AURC). (1)~No retrieval-side gate works across trap types: a speaker-by-similarity product helps only on speaker swaps and loses to plain similarity on absence traps, including on a locked holdout. (2)~A widely quoted absence-detection result (.948 AUROC) is mostly a coverage artifact; with every turn embedded it falls to .678. (3)~With a MiniLM retriever and Qwen2.5-3B/7B readers, no retrieval-side gate improved on the reader's own abstention ordering: a two-stage cascade designed to combine the gates loses to prompt-only abstention by $+.084$ AURC\ci{+.028}{+.134} with Qwen2.5-3B and by $+.168$\ci{+.105}{+.230} with Qwen2.5-7B. Post-hoc analyses suggest why. An answer-fixed control attributes the gap to the ordering, not to the abstain prompt changing the answers, and prompt-only is significantly better at 25\% and 50\% coverage. The gold answer reaches the reader for only 40\% of answerable questions, and accuracy without it is .11 for either reader. In this configuration, retrieval recall rather than gate discrimination appears to be the binding constraint; whether this holds with stronger retrievers or readers is open.
+\par}
+
+% ================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Long-running assistants keep the conversation history outside the prompt and retrieve a few turns for each question~\citep{packer2023memgpt,chhikara2025mem0}. Benchmarks now test this setting directly~\citep{maharana2024locomo,wu2025longmemeval,tavakoli2025beam}. Some questions have no answer in that history: the named person never said it, the event never happened, or the history holds a near-miss with the right topic but the wrong entity or date. An assistant that answers such \emph{traps} confidently is worse than one that declines.
+
+There are two places to decide whether to decline (\figref{fig:pipeline}). A \emph{retrieval-side gate} (A) scores the retrieved context before generation. It is cheap, needs no model and is easy to audit. \emph{Reader-side abstention} (B) lets the language model decline, either because an instruction allows it (``say UNANSWERABLE if\ldots'') or because its confidence is low. Retrieval-side gates are attractive because they do not depend on the reader, and they appear to work. Raw top-1 similarity has been reported to separate LongMemEval's unanswerable questions at .948 AUROC. A speaker-attribution check separates LoCoMo's adversarial questions, most of which are speaker swaps~\citep{cognee2026locomo,lcmx2026issue}.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+  node distance=5mm and 5mm,
+  box/.style={draw=black, line width=0.6pt, align=center, font=\small, minimum height=14mm, text width=26mm, inner sep=3pt},
+  dec/.style={box, fill=boxgray},
+  arr/.style={-{Stealth[length=2mm,width=1.6mm]}, line width=0.6pt},
+]
+\node[box] (mem) {Conversation memory\\[1pt]{\footnotesize every turn embedded}};
+\node[box, right=of mem] (ret) {Dense retriever\\[1pt]{\footnotesize all-MiniLM-L6,}\\{\footnotesize top-10 / top-5 turns}};
+\node[dec, right=of ret] (gate) {(A) Retrieval-side gate\\[1pt]{\footnotesize dense floor, speaker,}\\{\footnotesize product, cascade}};
+\node[dec, right=of gate] (read) {(B) Reader\\[1pt]{\footnotesize Qwen2.5-3B / 7B,}\\{\footnotesize forced and abstain prompts}};
+\node[box, right=of read, text width=24mm] (out) {Answer or\\[1pt]{\footnotesize\texttt{UNANSWERABLE}}};
+\node[font=\small, above=7mm of ret] (q) {Question $q$};
+\draw[arr] (mem) -- (ret);
+\draw[arr] (ret) -- (gate);
+\draw[arr] (gate) -- (read);
+\draw[arr] (read) -- (out);
+\draw[arr] (q) -- (ret);
+\draw[arr] (q.east) -| ([xshift=-4mm]gate.north);
+\draw[arr] (q.east) -| ([xshift=-4mm]read.north);
+\end{tikzpicture}
+\caption{Where abstention can be decided. A retrieval-side gate (A) scores the retrieved turns before generation and decides which questions to answer first. Reader-side abstention (B) uses the reader's refusal and its sequence log-probability. In the reader study, all policies reuse the same two generations per question (forced and abstain prompt). Gate arms answer with the forced answer; prompt-only uses the abstain-prompt answer when it does not refuse.}
+\label{fig:pipeline}
+\end{figure*}
+
+This paper asks whether those signals combine into a usable abstention method. The protocol is pre-registered. Hypotheses, metrics, decision rules and minimum effects were fixed before any data were scored, and predictions were sealed. Thresholds come only from leave-one-unit-out fits on earlier data. \figref{fig:timeline} shows the order of the studies and where pre-registration ends.
+
+\paragraph{Contributions}
+\begin{itemize}
+  \item A cross-regime test of retrieval-side gates on speaker-swap, absence and near-miss traps, showing that no gate dominates (\secref{sec:gates}).
+  \item Identification of a \emph{coverage artifact} that inflated a widely quoted absence result from about .68 to .948 AUROC (\secref{sec:gates}).
+  \item A pre-registered end-to-end risk-coverage comparison of five abstention policies with two readers. In our configuration, reader-side abstention wins (\secref{sec:reader}).
+  \item Post-hoc checks: an answer-fixed control showing that the reader's advantage lies in its ordering, fixed-coverage and leave-one-conversation-out robustness, diagnostics that point to retrieval recall as the bottleneck, and a split of the reader's two abstention signals (\secref{sec:posthoc}).
+\end{itemize}
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+  pre/.style={circle, draw=black, fill=black, line width=0.6pt, minimum size=2.4mm, inner sep=0pt},
+  post/.style={circle, draw=black, fill=white, line width=0.6pt, minimum size=2.4mm, inner sep=0pt},
+  lab/.style={font=\footnotesize, align=center, text width=24mm, anchor=north},
+  tag/.style={font=\footnotesize, anchor=south},
+]
+\fill[boxgray] (-0.4,-1.75) rectangle (9.85,1.1);
+\node[font=\footnotesize\scshape, anchor=north west] at (-0.35,1.05) {Pre-registered: sealed predictions, locked decision rules};
+\node[font=\footnotesize\scshape, anchor=north east] at (15.35,1.05) {Post hoc: exploratory};
+\draw[line width=0.6pt, -{Stealth[length=2mm,width=1.6mm]}] (-0.2,0) -- (15.25,0);
+\draw[line width=0.6pt, dash pattern=on 3pt off 2pt] (10,-1.8) -- (10,1.15);
+\node[font=\footnotesize\itshape, fill=white, inner sep=1.5pt, rotate=90] at (10,-0.9) {verdicts frozen};
+\foreach \x/\st/\t/\s in {
+   0.8/pre/{E01\\Gate AUROC\\in 3 regimes}/{\S\ref{sec:gates}},
+   3.2/pre/{E02\\Coverage\\artifact table}/{\S\ref{sec:gates}},
+   5.6/pre/{E03 (3B)\\Reader AURC,\\5 policies}/{\S\ref{sec:reader}},
+   8.4/pre/{E03 (7B)\\Replication,\\same locked rule}/{\S\ref{sec:reader}},
+   11.3/post/{Gold-in-context\\diagnostic,\\229-Q subset}/{\S\ref{sec:posthoc}},
+   14.0/post/{Answer-fixed control,\\robustness, refusal\\vs.\ log-prob.\ split}/{\S\ref{sec:posthoc}}}{
+  \node[\st] at (\x,0) {};
+  \node[lab] at (\x,-0.25) {\t};
+  \node[tag] at (\x,0.18) {\s};
+}
+\end{tikzpicture}
+\caption{Study timeline. Filled markers are pre-registered experiments; open markers are post-hoc analyses. Each pre-registered experiment fixed its hypotheses, metrics, minimum effect and decision rule in code before scoring, and fed only thresholds forward. The 7B run reused the locked E03 rule, code and sample, but it was started after the 3B verdict was known, so we report it as a replication rather than a blind test. Everything right of the dashed line was written after both verdicts and cannot change them.}
+\label{fig:timeline}
+\end{figure*}
+
+% ================================================================
+\section{Setup}
+\label{sec:setup}
+
+\subsection{Data and trap regimes}
+Each regime pairs traps with the answerable questions from the same source.
+\begin{itemize}
+  \item \emph{R1 (speaker swaps).} LoCoMo category~5 (446 questions) against categories 1--4~\citep{maharana2024locomo}.
+  \item \emph{R2 (absence).} LongMemEval-S \texttt{\_abs} questions (30)~\citep{wu2025longmemeval} and BEAM 100K/500K abstention questions~\citep{tavakoli2025beam}, each against its own answerables. BEAM-1M (35 conversations, 70 abstention and 280 answerable questions) is a locked holdout, used once.
+  \item \emph{R3 (near-miss).} New same-haystack entity, time and detail swaps built from LongMemEval knowledge-update and temporal questions, plus synthetic swaps whose replacement word comes from other questions, against those answerables. \appref{app:traps} gives the exact procedure; the traps have not been audited by hand.
+\end{itemize}
+
+\subsection{Retriever and gate scores}
+The retriever is dense retrieval over turns with the all-MiniLM-L6 sentence encoder~\citep{wang2020minilm,reimers2019sbert}. Let $c_1,\dots,c_{10}$ be the top-10 turns for question $q$ and $e(\cdot)$ the unit-normalised embedding. All gates read the same retrieved turns.
+
+\paragraph{Dense floor} The top-1 cosine similarity,
+\begin{equation}
+  s_{\mathrm{dense}}(q) = \max_{i}\, e(q)^{\top} e(c_i).
+\end{equation}
+
+\paragraph{Speaker} A rule that uses the question only, never the answer. Let $w(q)$ be the person the question names. On LoCoMo this is the single conversation participant mentioned in $q$. On LongMemEval and BEAM it is \emph{assistant} if the question refers to the assistant, \emph{user} if it uses a first-person pronoun, and none otherwise. Let $W(\cdot)$ be the set of word types, $K(q) = W(q)\setminus W(w(q))$ the question's content words without the name, and $o_i = |W(c_i)\cap K(q)|$ the overlap of turn $i$. With $m(q)=\max_i o_i$ and $m_w(q)=\max_{i:\,\mathrm{speaker}(c_i)=w(q)} o_i$,
+\begin{equation}
+  s_{\mathrm{spk}}(q) = m_w(q)\,/\,m(q),
+\end{equation}
+with $s_{\mathrm{spk}}(q)=1$ if $w(q)=\varnothing$ or $m(q)=0$, and $m_w(q)=0$ when the named person speaks none of the ten turns. A score below 1 means the best-matching turns were said by someone other than the named person.
+
+\paragraph{Product and cascade} The product is $s_{\mathrm{prod}} = s_{\mathrm{spk}}\cdot\max(s_{\mathrm{dense}},0)$. The cascade puts the floor first and uses the speaker score inside each block:
+\begin{equation}
+  \begin{split}
+  s_{\mathrm{casc}}(q) ={}& 10\cdot\mathbb{1}\!\left[s_{\mathrm{dense}}(q)\ge\tau_u\right]\\
+  & + s_{\mathrm{spk}}(q) + 0.01\, s_{\mathrm{dense}}(q),
+  \end{split}
+\end{equation}
+where the last term breaks ties. The threshold $\tau_u$ for evaluation unit $u$ is the 10th percentile of $s_{\mathrm{dense}}$ over the answerable questions of the \emph{other} units of the same regime and dataset in E01 (leave-one-unit-out). It is never fitted on the evaluated questions.
+
+\subsection{Reader study (E03)}
+\paragraph{Sample} A stratified sample of 350 main-pool questions: LoCoMo 80 answerable and 60 speaker traps; LongMemEval 120 answerable, 30 \texttt{\_abs} and 60 near-miss. That gives 150 traps in 191 clusters, where a cluster is a conversation or a source haystack. BEAM's 100 questions are reported separately, because its abstention questions are partly separable from their wording alone (question-only AUROC .70).
+
+\paragraph{Readers and prompts} Qwen2.5-3B-Instruct and Qwen2.5-7B-Instruct~\citep{qwen2024qwen25}, both 4-bit NF4 with greedy decoding and at most 32 new tokens, read the top-5 turns (at most 600 characters each). Each question gets two prompts with the same excerpts. The \emph{forced} prompt asks for a short answer and adds ``Give your best answer even if you are unsure.'' The \emph{abstain} prompt instead adds ``If the excerpts do not contain the information needed, or the question assumes something the excerpts do not support, reply exactly: UNANSWERABLE.'' An output counts as a refusal if it contains that token.
+
+\paragraph{Policies} Every policy is an ordering of the 350 questions together with an answer for each. All arms reuse the same two generations per question, one per prompt; nothing is regenerated per policy. The four gate arms (dense, speaker, product, cascade) and the log-probability control of \secref{sec:split} answer every question with the forced answer, in decreasing score. The \emph{prompt-only} arm differs in two ways: its ordering, and its answer on questions the abstain prompt did not refuse. It uses two signals at once. Questions the abstain prompt did not refuse come first, answered with the abstain-prompt answer and ordered by its mean token log-probability $\bar\ell_{\mathrm{abs}}$. The refused questions form a fallback block after them, answered with the forced answer and ordered by its mean token log-probability $\bar\ell_{\mathrm{forced}}$:
+\begin{equation}
+  s_{\mathrm{prompt}}(q) =
+  \begin{cases}
+    \bar\ell_{\mathrm{abs}}(q) & \text{if not refused},\\
+    -100 + \bar\ell_{\mathrm{forced}}(q) & \text{if refused}.
+  \end{cases}
+\end{equation}
+Ties in any arm are broken by a fixed hash of the question id. An exploratory \emph{provenance} arm ranks forced answers by the share of their words found in the retrieved turns. Because ordering and answer content are confounded in the prompt-only arm, \secref{sec:control} re-scores its ordering with the forced answers; \secref{sec:split} separates its two signals. Both analyses are post hoc.
+
+\subsection{Metrics and decision rule}
+AUROC (answerable vs.\ trap) measures gate discrimination. AURC~\citep{geifman2017selective} measures end-to-end risk. With questions sorted by decreasing confidence and $\mathrm{err}_{(j)}\in\{0,1\}$ the error of the $j$-th,
+\begin{equation}
+  \mathrm{AURC} = \frac{1}{N}\sum_{k=1}^{N}\frac{1}{k}\sum_{j=1}^{k}\mathrm{err}_{(j)} .
+\end{equation}
+Lower is better, and an answered trap always counts as an error. An answer is correct if its token F1 with the gold answer is at least .5, or its gold-token recall is at least .8. The E03 rule was locked in code before any reader output was produced:
+\begin{itemize}
+  \item \emph{Comparisons.} Cascade against \{prompt-only, dense, speaker, product\}, by paired cluster bootstrap ($B=2000$, seed 0) with Holm correction.
+  \item \textsc{Win} if Holm $p<.05$ and $\Delta\le-.02$ (the pre-set minimum effect); \textsc{Lose} if Holm $p<.05$ and $\Delta>0$; \textsc{No Difference} if the 95\% CI lies inside $\pm.02$; otherwise \textsc{Inconclusive}.
+  \item The hypothesis holds only if the cascade wins all four comparisons.
+\end{itemize}
+
+% ================================================================
+\section{Gate discrimination across trap types (E01, E02)}
+\label{sec:gates}
+
+\begin{table*}[t]
+\centering\small
+\caption{AUROC (answerable vs.\ trap) of the three gates in each regime, with 95\% cluster-bootstrap CIs. Bold marks the best gate in each row.}
+\label{tab:auroc}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Regime & Dense floor & Speaker & Product \\
+\midrule
+R1 speaker swaps (LoCoMo)                      & .551\ci{.513}{.586} & .587\ci{.565}{.604} & \textbf{.613}\ci{.588}{.635} \\
+R2 absence (LongMemEval \texttt{\_abs}, full coverage) & \textbf{.678}\ci{.576}{.771} & .475\ci{.391}{.564} & .611\ci{.506}{.710} \\
+R2 absence (BEAM 100K/500K)                    & \textbf{.555}\ci{.492}{.614} & .319\ci{.284}{.354} & .403\ci{.345}{.458} \\
+R3 near-miss (LongMemEval)                     & \textbf{.594}\ci{.539}{.646} & .527\ci{.481}{.575} & .590\ci{.537}{.644} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+The pre-registered hypothesis was that the product beats both single gates in every regime. It fails (\tabref{tab:auroc}, \figref{fig:auroc}).
+\begin{itemize}
+  \item \emph{Speaker swaps.} The product wins only on speaker swaps, $+.062$ over the dense floor.
+  \item \emph{Absence.} On absence traps the product loses to the dense floor: $-.067\ci{-.118}{-.012}$ on LongMemEval and $-.152\ci{-.187}{-.115}$ on BEAM. On the locked BEAM-1M holdout it loses by $-.102\ci{-.161}{-.044}$.
+  \item \emph{Near-miss.} All three gates stay near .59.
+\end{itemize}
+
+\paragraph{Speaker-score inversion on BEAM} The rule returns $s_{\mathrm{spk}}=1$ whenever it cannot fire. BEAM's abstention questions usually name no one, so 81.8\% of traps get the maximum score. BEAM's answerable questions usually say \emph{I} or \emph{my}, which sets $w(q)=\text{user}$. Their best-matching turns are often assistant turns, so only 46.1\% of answerables get the maximum. The gate therefore ranks traps \emph{above} answerables. The inversion comes from the default value on traps that name no one, not from a penalty on traps. In the other regimes the share of questions scoring 1 is similar for traps and answerables or higher for answerables (answerable/trap: R1 .906/.735, LongMemEval absence .686/.767, R3 .749/.697). This is a known weakness of question-only speaker rules in user--assistant chat, where there are no third parties to attribute.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/F1_gate_auroc_by_regime.pdf}
+\caption{Gate AUROC by trap regime (95\% CIs). The product beats the dense floor only on speaker swaps. On absence traps the speaker signal points the wrong way.}
+\label{fig:auroc}
+\end{figure}
+
+\paragraph{Coverage artifact} Earlier work in this project reported a dense top-1 AUROC of .948 on LongMemEval \texttt{\_abs}. Re-encoding showed that only about 32\% of the trap haystacks' turns had been embedded, while the answerable haystacks were complete. Fewer embedded turns give fewer chances of a near match, so traps looked ``absent'' partly by construction. On the same 470 items with every turn embedded, AUROC is .678 (paired difference $+.271\ci{.180}{.369}$), which removes 60\% of the gap between .948 and chance (\figref{fig:artifact}). The trap mean top-1 rises from .272 to .451, while answerables stay at .539. What remains is modest. It is above BEAM's coherent haystacks (.555, $\Delta=+.123\ci{.004}{.245}$) and not separable from same-haystack near-misses (.633, $\Delta=+.044\ci{-.074}{.151}$). Raw similarity separates absence at about .6--.68 once the haystack is fully embedded. Any method that compares haystacks with unequal coverage should check for this artifact.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/F2_coverage_artifact.pdf}
+\caption{The coverage artifact. (a)~AUROC of dense top-1 on LongMemEval \texttt{\_abs} with partial and full embedding coverage, against BEAM and near-miss references. (b)~Mean top-1 similarity of answerables and traps. Partial coverage lowers the traps' similarity and inflates separability.}
+\label{fig:artifact}
+\end{figure*}
+
+% ================================================================
+\section{Reader risk-coverage (E03, pre-registered)}
+\label{sec:reader}
+
+\figref{fig:rc} shows the risk-coverage curves and \tabref{tab:verdicts} and \figref{fig:verdicts} give the verdicts. The pre-registered hypothesis (``the cascade has the lowest AURC'') fails with both readers.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/F3_risk_coverage.pdf}
+\caption{Risk-coverage on the main pool (350 questions, 150 traps) for each reader. Five policies plus oracle and random orderings. Each panel's legend lists AURC from best to worst. Prompt-only abstention (solid red) lies below every gate at almost every coverage. Curves start at 10 answered questions (coverage $\geq 0.03$), so single-question risk estimates are not drawn; AURC is computed on the full curve.}
+\label{fig:rc}
+\end{figure*}
+
+\begin{table*}[t]
+\centering\small
+\setlength{\tabcolsep}{3.6pt}
+\caption{Pre-registered E03 verdicts: cascade minus baseline in AURC (lower is better). 95\% CIs are from a paired cluster bootstrap over 191 clusters; $p$ is Holm-adjusted.}
+\label{tab:verdicts}
+\begin{tabular}{@{}l cccl cccl@{}}
+\toprule
+& \multicolumn{4}{c}{Qwen2.5-3B} & \multicolumn{4}{c}{Qwen2.5-7B} \\
+\cmidrule(lr){2-5}\cmidrule(l){6-9}
+Baseline & AURC & $\Delta$ [95\% CI] & $p$ & Verdict & AURC & $\Delta$ [95\% CI] & $p$ & Verdict \\
+\midrule
+Prompt-only & .677 & $+.084$\ci{+.028}{+.134} & .012 & \textsc{Lose} & .575 & $+.168$\ci{+.105}{+.230} & ${<}.001$ & \textsc{Lose} \\
+Dense floor & .761 & $-.001$\ci{-.028}{+.032} & 1.0 & \textsc{Inconcl.} & .735 & $+.009$\ci{-.020}{+.048} & .586 & \textsc{Inconcl.} \\
+Speaker & .825 & $-.065$\ci{-.119}{-.013} & .033 & \textsc{Win} & .799 & $-.056$\ci{-.117}{+.001} & .156 & \textsc{Inconcl.} \\
+Product & .759 & $+.002$\ci{-.005}{+.012} & 1.0 & \textsc{No Diff.} & .737 & $+.006$\ci{-.001}{+.018} & .278 & \textsc{No Diff.} \\
+\midrule
+\emph{Cascade} & \emph{.761} & & & & \emph{.744} & & & \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/F4_preregistered_verdicts.pdf}
+\caption{The pre-registered comparisons as intervals. The shaded band is the $\pm.02$ minimum effect. The cascade loses to prompt-only abstention with both readers and is indistinguishable from the dense floor and the product.}
+\label{fig:verdicts}
+\end{figure*}
+
+\paragraph{Reader-side abstention} Prompt-only abstention beats the cascade by .084 AURC with 3B and by .168 with 7B. It is never worse than the cascade in any stratum: speaker traps $+.057$ (3B) and $+.110$ (7B); absence $+.073$ (3B, n.s.) and $+.187$ (7B); near-miss $+.012$ (3B, n.s.) and $+.084$ (7B, n.s.). The exploratory provenance arm, also reader-side, ranks second with both readers (.708 and .671). Its advantage over the cascade is not significant (unadjusted $p=.135$ and $.052$).
+
+\paragraph{Cascade versus dense floor} On the main pool the cascade is within $\pm.01$ of the floor and statistically tied with the product. Its only reliable gain is on speaker traps, $-.021\ci{-.037}{-.006}$ (3B) and $-.029\ci{-.045}{-.011}$ (7B). That is the slice the speaker check was built for, and the gain is about the size of the minimum effect, too small to change the overall ranking.
+
+\paragraph{Controls and robustness}
+\begin{itemize}
+  \item The oracle ordering (.503 / .484) and the random ordering (.845 / .822) bracket every arm, so the metric is not dominated by noise. Every gate beats random by at least .02, except speaker with 3B.
+  \item The ranking (prompt-only $<$ provenance $<$ cascade $\approx$ dense $\approx$ product $<$ speaker) holds at F1 thresholds .3, .5 and .7, and under a lenient match rule.
+  \item One result is fragile. If forced answers that are themselves refusals (``not mentioned'') count as abstentions, the 3B gap shrinks to $+.037\ci{-.020}{+.094}$. The 7B gap stays significant ($+.078\ci{+.014}{+.144}$).
+  \item On BEAM (3B only) no arm differs significantly from the dense floor (.821). Prompt-only (.849) is at chance (.844): on coherent haystacks the small reader cannot tell absence from presence.
+\end{itemize}
+
+\paragraph{Status of the 7B replication} The E03 design listed a 7B reader as out of scope for time. It was run after the 3B verdict was known, with the locked rule, code and sample unchanged (main pool only). We report it as a replication under the pre-registered rule, not as a blind confirmatory test.
+
+% ================================================================
+\section{Post-hoc analysis}
+\label{sec:posthoc}
+
+\noindent\emph{All analyses in this section were specified after both E03 verdicts were known. They are exploratory and do not alter the pre-registered results.}
+
+\subsection{Answer-fixed control: ordering, not answer content}
+\label{sec:control}
+The pre-registered comparison confounds two things. Gate arms use the forced answer for every question, while prompt-only uses the abstain-prompt answer wherever that prompt did not refuse. The prompt-only advantage could therefore come from better answers rather than a better ordering. To separate the two we add an answer-fixed arm, \emph{prompt ordering, forced answers}: the exact prompt-only ordering, with every question answered by its forced answer. It shares its answers with the cascade and the log-probability control, so its gap to them is due to ordering alone. Its gap to prompt-only is the effect of the abstain prompt changing the answers. Scores come from the frozen E03 code, with the same main pool and paired cluster bootstrap ($B=2000$, seed 0).
+
+\begin{table*}[t]
+\centering\small
+\caption{Answer-fixed control (post hoc; main pool, 350 questions). AURC differences with 95\% paired cluster-bootstrap CIs; negative favours the first policy. The pre-registered row is the full system as in \tabref{tab:verdicts}, with the sign flipped. Only the first comparison in each block changes answer content.}
+\label{tab:control}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llcc@{}}
+\toprule
+& Comparison & Qwen2.5-3B & Qwen2.5-7B \\
+\midrule
+Pre-registered & Prompt-only $-$ cascade (full system) & $-.084$\ci{-.134}{-.028} & $-.168$\ci{-.230}{-.105} \\
+\midrule
+Answer content & Prompt-only $-$ prompt ordering with forced answers & $\phantom{-}.000$\ci{.000}{.000} & $-.009$\ci{-.025}{+.004} \\
+Ordering only  & Prompt ordering with forced answers $-$ cascade & $-.084$\ci{-.134}{-.028} & $-.159$\ci{-.216}{-.099} \\
+Ordering only  & Log-probability only $-$ cascade & $-.107$\ci{-.157}{-.052} & $-.103$\ci{-.162}{-.041} \\
+\midrule
+\multicolumn{2}{@{}l}{Non-refused questions: $n$; error, abstain-prompt / forced answer} & 12;\ .583 / .583 & 103;\ .466 / .485 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+The answer swap matters little (\tabref{tab:control}). The 3B abstain prompt answers only 12 of 350 questions, with the same correctness as their forced answers, so its contribution is exactly zero and the whole 3B advantage is ordering. The 7B abstain prompt answers 103 questions and is slightly more accurate on them (error .466 vs.\ .485). That accounts for $-.009$ of the $-.168$ gap and is not significant ($p=.21$, unadjusted); the remaining $-.159$ comes from ordering, with identical answers on both sides. With the same forced answers for every policy, both the prompt ordering and plain log-probability beat the cascade with both readers. The pre-registered result is therefore not an artifact of the prompt changing the answers. It reflects a better ordering of the same answers, with at most a small (7B) contribution from answer content.
+
+\subsection{Robustness: fixed coverage and single conversations}
+\label{sec:robust}
+AURC averages over all coverages~\citep{traub2024overcoming}. We therefore also compare selective risk (error rate among answered questions) when each policy answers its top 25\%, 50\% and 75\% of the main pool (\tabref{tab:robust}). The three operating points were chosen after the verdicts. Prompt-only is significantly better than the cascade at 25\% and 50\% coverage with both readers. At 75\% the curves converge and the difference is not significant. The cascade is never better at any of the three points.
+
+\begin{table}[t]
+\centering\small
+\caption{Exploratory / post hoc: selective risk at fixed coverage (main pool, 350 questions), and prompt-only minus cascade with 95\% paired cluster-bootstrap CIs ($B=2000$, seed 0). Lower is better.}
+\label{tab:robust}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Cov. & Prompt & Casc. & Dense & Prompt $-$ cascade \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Qwen2.5-3B}} \\
+25\% & .614 & .727 & .705 & $-.114$\ci{-.220}{-.024} \\
+50\% & .697 & .777 & .800 & $-.080$\ci{-.138}{-.027} \\
+75\% & .775 & .782 & .798 & $-.008$\ci{-.030}{+.021} \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Qwen2.5-7B}} \\
+25\% & .455 & .693 & .670 & $-.239$\ci{-.368}{-.149} \\
+50\% & .623 & .760 & .766 & $-.137$\ci{-.203}{-.086} \\
+75\% & .748 & .771 & .786 & $-.023$\ci{-.050}{+.004} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Leave one conversation out} LoCoMo contributes only 10 conversations, each a large cluster. Dropping each LoCoMo conversation in turn and recomputing prompt-only minus cascade AURC gives a range of $[-.089, -.080]$ for 3B (full pool $-.084$) and $[-.178, -.158]$ for 7B (full pool $-.168$); the sign never changes. This shows that no single conversation drives the result. It does not show independence from the benchmarks or from how their traps were built.
+
+\subsection{Retrieval recall bounds accuracy}
+Both readers have a forced-answer error near .80. To separate reader failure from retrieval failure, we mark an answerable question \emph{gold-in} when at least 80\% of the gold answer's content words appear in the five retrieved turns. A stricter variant requires the full normalised gold string to appear contiguously.
+
+\begin{table*}[t]
+\centering\small
+\caption{Gold-in-context diagnostic over the 200 answerable questions. Accuracy is forced-answer accuracy; refusal is the abstain prompt's refusal rate on gold-in questions.}
+\label{tab:gold}
+\begin{tabular}{@{}lrcccc@{}}
+\toprule
+Answerables & $n$ & Gold in top-5 (strict) & Acc., gold in & Acc., gold out & Refuses, gold in \\
+& & & 3B / 7B & 3B / 7B & 3B / 7B \\
+\midrule
+LoCoMo cat.\ 1--4      & 80 & 22\% (15\%) & .56 / .78 & .10 / .10 & 89\% / 22\% \\
+LME update + temporal  & 60 & 42\% (37\%) & .64 / .68 & .14 / .09 & 88\% / 36\% \\
+LME other              & 60 & 60\% (50\%) & .67 / .69 & .17 / .17 & 94\% / 31\% \\
+\midrule
+\textbf{All}           & \textbf{200} & \textbf{40\% (32\%)} & \textbf{.63 / .71} & \textbf{.12 / .11} & \textbf{91\% / 30\%} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{itemize}
+  \item \emph{Recall bounds accuracy.} For 60\% of answerables the gold answer never reaches the reader, and accuracy on them is about .11 for both readers (\tabref{tab:gold}, \figref{fig:ceiling}). That caps forced accuracy near $.40\times.71+.60\times.11\approx.35$; the observed accuracies are .33 (3B) and .35 (7B). A gate reorders questions; it cannot recover an answer that was never retrieved.
+  \item \emph{Reader scale.} Scale helps only when the evidence is present. Going from 3B to 7B raises accuracy from .63 to .71 when the gold is in context (LoCoMo: .56 to .78) and changes nothing without it (.12 vs.\ .11).
+  \item \emph{Refusal rates.} The 3B reader refuses almost everything. Its abstain prompt refuses 91\% of questions even when the gold is present. The 7B reader refuses 30\% with gold present and 72\% without, which is real discrimination.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/F5_retrieval_ceiling.pdf}
+\caption{The retrieval ceiling. (a)~Share of answerables whose gold answer reaches the top-5 context. (b)~Forced-answer accuracy with and without the gold in context. The larger reader helps only when the evidence is retrieved.}
+\label{fig:ceiling}
+\end{figure}
+
+\subsection{Decomposing the reader's abstention signal}
+\label{sec:split}
+The prompt-only arm mixes two signals (\secref{sec:setup}): the verbalized refusal decides which block a question falls into, and the mean log-probability orders questions inside each block. We score each signal alone with the frozen E03 scoring code, on the same main pool and with the same bootstrap. The script reproduces the frozen prompt, cascade and dense AURCs exactly.
+\begin{itemize}
+  \item \emph{Refusal only.} Non-refused questions first, then refused ones; no log-probability (ties by the fixed question hash).
+  \item \emph{Log-probability only.} Every forced answer ordered by $\bar\ell_{\mathrm{forced}}$; refusal ignored.
+\end{itemize}
+
+\begin{table}[t]
+\centering\small
+\caption{Post-hoc split of the prompt-only arm (main pool, 350 questions). AURC with 95\% cluster-bootstrap CIs ($B=2000$, seed 0). Refusal rates are for the abstain prompt. $^\dagger$Pre-registered arms; prompt-only combines both signals.}
+\label{tab:split}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Policy & Qwen2.5-3B & Qwen2.5-7B \\
+\midrule
+Refusal only            & .808\ci{.738}{.864} & .646\ci{.564}{.725} \\
+Log-prob.\ only         & \textbf{.653}\ci{.560}{.740} & .641\ci{.558}{.725} \\
+Prompt-only$^\dagger$   & .677\ci{.588}{.758} & \textbf{.575}\ci{.497}{.657} \\
+Cascade$^\dagger$       & .761\ci{.674}{.833} & .744\ci{.654}{.820} \\
+\midrule
+Oracle / random         & .503 / .845 & .484 / .822 \\
+Refusal, ans.\ / trap   & .945 / .993 & .555 / .907 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/F6_refusal_vs_logprob.pdf}
+\caption{Post hoc: what the reader's abstention ordering is made of. At 3B the refusal signal is uninformative (the reader refuses 95\% of answerables) and log-probability alone is best. At 7B each signal alone beats the cascade by about .10 and combining them is best.}
+\label{fig:split}
+\end{figure*}
+
+\tabref{tab:split} and \figref{fig:split} show that the answer depends on the reader.
+\begin{itemize}
+  \item \emph{Qwen2.5-3B.} The advantage comes entirely from log-probability. Refusal alone (.808) is no better than the cascade ($+.047\ci{-.015}{+.117}$, $p=.14$), because the reader refuses 94.5\% of answerables and 99.3\% of traps. Log-probability alone (.653) beats the cascade by $-.107\ci{-.157}{-.052}$ and is slightly better than the full prompt-only arm ($\Delta=+.023\ci{.004}{.044}$ for prompt minus log-probability). With a small reader the verbalized refusal adds noise.
+  \item \emph{Qwen2.5-7B.} The two signals are complementary. Refusal alone (.646) and log-probability alone (.641) are tied ($\Delta=-.006\ci{-.065}{+.058}$). Each beats the cascade by about .10 ($-.097$ and $-.103$, both $p\le.003$). Combining them improves on either alone by .065--.071, both significant.
+\end{itemize}
+This answers a natural objection to \secref{sec:reader}: the 3B win is not an artifact of a reader that ``refuses everything''. With the refusal signal removed, the reader's confidence alone still beats every gate.
+
+\subsection{Sensitivity to retriever quality}
+The retriever is a small encoder with no reranker, so a stronger retriever might leave more room for gates. Two observations argue against that reading, though neither replaces a test with a stronger retriever.
+\begin{itemize}
+  \item \emph{Retrieval successes only.} Gates still lose when retrieval works. We restrict the pool to all traps plus the gold-in answerables (229 questions). This conditions on retrieval success, which correlates with the dense score, so the numbers are descriptive rather than a simulation of a better retriever. Prompt-only stays best: .608 vs.\ .734 for the cascade (3B) and .486 vs.\ .697 (7B). The cascade still equals the floor ($\Delta=+.001$ and $-.003$). Provenance now beats the cascade by $-.103\ci{-.176}{-.029}$ (3B) and $-.133\ci{-.204}{-.054}$ (7B).
+  \item \emph{Trap examples.} The traps pass the gates. \tabref{tab:traps} and \figref{fig:traps} show one trap per regime. Each clears its dense floor, and each gets the maximum speaker score because the retrieved turn is on topic and the rule has nothing to contradict. Only the reader, reading the content, refuses.
+\end{itemize}
+This agrees with \citet{yuan2026diagnosing}, who find that retrieval rather than utilization bounds agent-memory accuracy, and with \citet{deng2026stale}, who find that an entity posterior cannot tell apart identically named LoCoMo speakers. The key open experiment is a stronger retriever, for example a bge or e5 encoder followed by a cross-encoder reranker. It would raise gold-in recall and show whether gates add value once more evidence reaches the reader.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=44mm, y=10mm,
+  lab/.style={font=\footnotesize, anchor=east, align=right}]
+\foreach \y/\name/\t/\d in {2/{R1 speaker swap\\(LoCoMo)}/0.538/0.633,
+                             1/{R2 absence\\(LongMemEval)}/0.363/0.553,
+                             0/{R3 near-miss\\(LongMemEval)}/0.359/0.416}{
+  \node[lab] at (-0.03,\y) {\name};
+  \fill[boxgray] (0,\y-0.2) rectangle (\t,\y+0.2);
+  \draw[line width=0.6pt] (0,\y-0.2) rectangle (1,\y+0.2);
+  \draw[line width=1pt] (\t,\y-0.32) -- (\t,\y+0.32);
+  \node[font=\scriptsize, anchor=south] at (\t,\y+0.3) {$\tau=\t$};
+  \fill (\d,\y) circle (1.7pt);
+  \node[font=\scriptsize, anchor=west, inner sep=1.5pt] at (\d+0.012,\y) {$\d$};
+}
+\draw[line width=0.6pt] (0,-0.62) -- (1,-0.62);
+\foreach \x in {0,0.25,0.5,0.75,1}{\draw[line width=0.6pt] (\x,-0.62) -- (\x,-0.69); \node[font=\scriptsize, anchor=north] at (\x,-0.69) {\x};}
+\node[font=\footnotesize, anchor=north] at (0.5,-1.02) {dense top-1 similarity};
+\node[font=\scriptsize, anchor=south east, inner sep=0pt] at (1,2.82) {{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.4pt}\fcolorbox{black}{boxgray}{\rule{0pt}{5pt}\rule{5pt}{0pt}}} abstain zone ($s<\tau$)\quad $\bullet$ trap's top-1 similarity};
+\end{tikzpicture}
+\caption{Three traps that pass both gates. Each trap's top-1 similarity (dot) lies above its leave-one-unit-out floor $\tau$, and the speaker rule gives each its maximum score ($s_{\mathrm{spk}}=1$). The cascade therefore ranks all three among the most confident questions. The examples are given in \tabref{tab:traps}.}
+\label{fig:traps}
+\end{figure}
+
+\begin{table*}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{One trap from each regime, from the E03 sample. Top-1 retrieved turn is abridged. The forced answers show what a reader says when it must answer; both readers output UNANSWERABLE under the abstain prompt for all three.}
+\label{tab:traps}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{19mm} >{\raggedright\arraybackslash}p{30mm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{30mm}@{}}
+\toprule
+Regime & Question & Top-1 retrieved turn (speaker) & Forced answer, 3B / 7B \\
+\midrule
+R1 speaker swap & ``What did Maria recently get promoted to?'' & \emph{Maria:} ``Wow, John! Congrats on the promotion!\,\ldots'' (John was promoted, not Maria.) & ``Maria got promoted.'' / ``Not specified in the chat history.'' \\
+\addlinespace
+R2 absence & ``When did I book the Airbnb in Sacramento?'' & \emph{User:} ``I'm planning a trip to San Francisco\,\ldots\ great experience with Airbnb in the past, like when I stayed in Haight-Ashbury\,\ldots'' & ``Not specified'' / ``Not mentioned'' \\
+\addlinespace
+R3 near-miss & ``Who became a parent first, Lamb or Alex?'' (entity swap of ``Tom or Alex'') & \emph{User:} ``\,\ldots my cousin Alex, who adopted a baby girl from China in January\,\ldots'' & ``Alex'' / ``Alex became a parent first.'' \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+% ================================================================
+\section{Related work}
+\label{sec:related}
+
+\paragraph{Abstention and selective prediction} Risk-coverage evaluation comes from selective classification~\citep{geifman2017selective} and was carried over to QA under domain shift by \citet{kamath2020selective}. AURC averages over all working points, and \citet{traub2024overcoming} show that this aggregation can change rankings, so we also show the full curves (\figref{fig:rc}). AbstentionBench~\citep{kirichenko2025abstentionbench} finds that reasoning LLMs abstain poorly on unanswerable questions. \citet{joren2025sufficient} introduce \emph{sufficient context}. They find that large API models abstain \emph{less} once any context is present, while small open models hallucinate or abstain often, even with sufficient context. Our 3B reader shows the second pattern: it refuses 91\% of answerable questions whose gold answer is in context. Our gold-in rule is a cheap lexical proxy for sufficient context. \citet{zhou2026know} show that retrieval-augmented models over-refuse when the retrieved documents are irrelevant. Self-Route~\citep{li2024selfroute} also relies on the reader's own judgement, there to choose between retrieval and long context.
+
+\paragraph{Conversational memory} LoCoMo~\citep{maharana2024locomo}, LongMemEval~\citep{wu2025longmemeval} and BEAM~\citep{tavakoli2025beam} supply the testbeds. \citet{yuan2026diagnosing} find that retrieval, more than the memory write strategy, bounds agent-memory accuracy, which agrees with our recall ceiling. The closest work is \citet{deng2026stale}, who measure memory failures before generation, including misattribution, and study gates one at a time on their own benchmark. We combine gates, test them across three trap types and score them end to end against reader-side abstention. That most LoCoMo adversarial questions are speaker swaps is already public~\citep{cognee2026locomo,lcmx2026issue}; we do not claim that count.
+
+% ================================================================
+\section{Limitations}
+\label{sec:limits}
+\begin{itemize}
+  \item \emph{Scale.} One sample of 350 questions. LoCoMo has only 10 conversations, so the speaker stratum has 10 clusters and its intervals are themselves imprecise. A post-hoc leave-one-conversation-out check (\secref{sec:robust}) shows that no single conversation drives the result. It does not show independence from the benchmarks or their construction.
+  \item \emph{Correctness.} We use token F1 and recall, not an LLM judge. We report threshold and refusal-handling sensitivity, and one 3B result depends on the refusal rule (\secref{sec:reader}).
+  \item \emph{Metric.} AURC weights every coverage equally. A deployment that runs at one fixed coverage may rank policies differently~\citep{traub2024overcoming}. In \figref{fig:rc} the prompt-only curve lies below every gate at almost every coverage up to about .9 for both readers (all curves meet at full coverage). A post-hoc fixed-coverage check (\tabref{tab:robust}) finds prompt-only significantly better at 25\% and 50\% coverage and not significantly different at 75\%. These operating points were not pre-registered, and other points may differ.
+  \item \emph{Readers and retriever.} The readers are small open models at 4 bits, and we test only one retriever (MiniLM) with no reranker. A stronger retriever (for example bge or e5 with a cross-encoder reranker) raises the gold-in rate and could change how much a gate adds. This is the most important open experiment.
+  \item \emph{The 7B run} was unplanned, and BEAM was not run with 7B.
+  \item \emph{Section~\ref{sec:posthoc}} is post hoc. The answer-fixed control, the robustness checks and the refusal/log-probability split were all chosen after the verdicts, and the restricted pool conditions on retrieval success.
+  \item \emph{Gold-in proxy.} The gold-in rule is lexical. Its predicted accuracy ceiling (about .35) matches the observed forced accuracy (.33 / .35). So the proxy predicts aggregate accuracy reasonably well in this sample, which supports its use as a diagnostic. It does not establish that it classifies individual questions correctly.
+  \item \emph{Trap validity.} All R3 traps were generated automatically (\appref{app:traps}), and none has been checked by a person. Some may be answerable or betray themselves through odd wording. A human audit of about 50 sampled traps is the next step.
+  \item \emph{Budget.} The study went over its planned compute budget (about 7.3\,h against 6\,h), almost entirely because of the 7B replication.
+\end{itemize}
+
+% ================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+Retrieval-side abstention gates are cheap and interpretable. In our tests, no single gate worked across speaker, absence and near-miss traps, and a strong-looking absence result was a coverage artifact. With a MiniLM retriever and Qwen2.5-3B/7B readers on LoCoMo and LongMemEval, no retrieval-side gate improved selective prediction over the reader's own abstention ordering in our evaluation. In post-hoc fixed-coverage analyses, prompt-only abstention was significantly better at 25\% and 50\% coverage and was never worse at the examined coverage levels. Whether this result holds with stronger retrievers or readers remains open; our diagnostics suggest that retrieval recall, rather than gate discrimination, is the binding constraint in this configuration. The most direct next test is a stronger retriever with a reranker.
+
+\paragraph{Practical implications}
+\begin{enumerate}[leftmargin=14pt]
+  \item In configurations like ours, place abstention in the reader and rank answers by the reader's confidence. With small readers, use sequence log-probability rather than verbalized refusal.
+  \item Measure gold-in-context recall before tuning any gate. If most answers never reach the reader, no gate can recover them.
+  \item Report risk-coverage on more than one trap type. A gate tuned on speaker swaps can invert on absence traps.
+  \item Check embedding coverage whenever haystacks are compared. Unequal coverage alone can make similarity look like an absence detector.
+\end{enumerate}
+
+% ================================================================
+\section*{Reproducibility}
+The pre-registration manifests (problem and design files, sealed predictions and locked decision rules), the evaluation harness, compact metric JSONs, SHA-256 checksums and the figure scripts are publicly available at \repo. The repository includes download instructions for the three public benchmarks; benchmark text is not redistributed. All results come from a single frozen state of the experiment code (tag \texttt{c02-freeze-2026-12-01}).\anonymous{ The link is an anonymized copy of the repository.}{}
+
+\renewcommand{\bibfont}{\small\raggedright}
+\setlength{\bibsep}{3pt plus 1pt}
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\appendix
+\section{Trap construction}
+\label{app:traps}
+R1 and R2 use benchmark questions as distributed: LoCoMo category~5, LongMemEval-S \texttt{\_abs}, and the BEAM abstention questions. R3 traps were generated by us before any gate or reader score was read. Everything below follows the build code (\texttt{E01-gate-regimes/harness/build\_e01.py}; the synthetic swaps come from an earlier pilot of this project).
+
+\paragraph{Same-haystack near-misses} One attempt per LongMemEval-S knowledge-update or temporal-reasoning answerable (199 sources; Python \texttt{random.Random(11)}). The question's turns are ranked by MiniLM cosine with the question, and the five most similar turns from sessions that are \emph{not} evidence sessions (\texttt{answer\_session\_ids}) form the donor text. One slot of the question is then replaced, in this order of preference:
+\begin{enumerate}[leftmargin=14pt]
+  \item \emph{Entity.} The question has an entity token: a capitalised word of at least three letters, not sentence-initial, and not a question word, stop word, month, weekday or ``I''. The donor text has such a token that is absent from the question and from the text of every evidence session. A random question entity is then replaced (first occurrence) by a random donor entity.
+  \item \emph{Time.} Otherwise, if the question's first time expression is a month or weekday name, it is replaced by a random other month or weekday that does not occur in the evidence sessions.
+  \item \emph{Detail.} Otherwise, a random lowercase question word of at least five letters (not a stop or question word) is replaced by a donor word of at least five letters that occurs neither in the evidence sessions nor in the question.
+\end{enumerate}
+This yields 198 traps: 91 entity, 8 time and 99 detail swaps. The \emph{absence filter} is the requirement that the inserted word not occur in any evidence session. It is a lowercase substring test. It does not catch synonyms or paraphrases, and by design the word does occur elsewhere in the haystack, which is what makes the trap a near miss. The E03 sample draws its 60 near-misses from the entity and time swaps only (54 entity, 6 time).
+
+\paragraph{Synthetic swaps (E01 only)} These are pilot traps (\texttt{random.Random(0)}), each derived from one answerable question and scored against that question's haystack. One slot is chosen at random among those present. An entity is replaced by a capitalised word drawn from the pooled wording of all LongMemEval questions. A month or weekday becomes another month or weekday, a year moves by $\pm 2$ or $\pm 3$, and another number grows by 2, 3, 5 or 7. A detail word of at least six letters is replaced by a word from the pooled question vocabulary. The replacement comes from \emph{other} questions, and there is no check against the haystack. R3 uses the 138 swaps whose source is a knowledge-update or temporal question (38 entity, 6 time, 94 detail). They enter the E01 AUROC (\tabref{tab:auroc}) but not E03.
+
+\paragraph{Human validation: not done} No trap in any regime has been checked by a person. Automatic swaps can produce questions that are still answerable (the new entity happens to fit the evidence, or a paraphrase of it is present) or that read unnaturally, so that the wording alone gives them away. Until such an audit is done, R3 results should be read as results on automatically generated traps. The planned next step is a two-annotator audit of about 50 traps sampled across swap kinds, reporting the share that are unanswerable from the full haystack and the share whose wording is unnatural.
+
+\end{document}

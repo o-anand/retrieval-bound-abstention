@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use this code or these results, please cite the paper."
+title: "Abstain at the Reader, Not the Retriever: Selective Prediction in Conversational-Memory QA Is Retrieval-Bound"
+authors:
+  - family-names: Anand
+    given-names: Om
+date-released: 2026-12-01
+version: 1.0.0
+license: MIT
+repository-code: "https://github.com/o-anand/retrieval-bound-abstention"
+keywords:
+  - selective prediction
+  - abstention
+  - retrieval-augmented generation
+  - conversational memory
+preferred-citation:
+  type: article
+  title: "Abstain at the Reader, Not the Retriever: Selective Prediction in Conversational-Memory QA Is Retrieval-Bound"
+  authors:
+    - family-names: Anand
+      given-names: Om
+  year: 2026
+  month: 12
+  status: preprint
+  url: "https://github.com/o-anand/retrieval-bound-abstention"

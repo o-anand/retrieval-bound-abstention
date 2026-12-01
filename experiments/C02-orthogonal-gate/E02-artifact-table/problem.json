@@ -1,0 +1,79 @@
+{
+  "question": "How much of LongMemEval _abs dense separation (.948 in I3) comes from (a) partial haystack coverage, (b) ShareGPT filler absence, and how does it compare with (c) near-miss entity/temporal traps and coherent-haystack absence (BEAM)?",
+  "decision": "Which number Section 4 of the paper reports as the dense-similarity boundary, and whether the .948 claim is retracted.",
+  "mode": "quick",
+  "autonomy": "L2",
+  "campaign": "experiments/C02-orthogonal-gate",
+  "risk_tier": "T0",
+  "domain_tags": [
+    "memory-qa",
+    "abstention",
+    "selective-prediction",
+    "data-pipeline"
+  ],
+  "estimand": "raw MiniLM top-1 cosine AUROC (answerable = positive) per condition, cluster-bootstrap 95% CI (B=2000, seed 0); paired difference partial - full on the same 470 LME items; differences full LME vs BEAM and vs near-miss",
+  "hypothesis": {
+    "statement": "(a) coverage: on the same items, partial-coverage AUROC exceeds full-coverage AUROC by > .15 (lower bound > .15). (b) filler: with full coverage, LME _abs (ShareGPT filler haystack) still separates better than BEAM coherent-haystack abstention (lower bound > 0).",
+    "sided": "one",
+    "sided_reason": "Both claims are directional: coverage can only inflate separation (traps lose turns), and filler is claimed to help dense."
+  },
+  "rivals": [
+    {
+      "explanation": "coverage explains little",
+      "predicts": "partial - full < .05"
+    },
+    {
+      "explanation": "filler adds no separation once coverage is fixed",
+      "predicts": "LME full ~ BEAM (diff CI covers 0)"
+    },
+    {
+      "explanation": "near-miss traps are no harder than filler absence",
+      "predicts": "nm-entity AUROC >= LME full"
+    }
+  ],
+  "primary_metric": {
+    "name": "auroc",
+    "higher_is_better": true,
+    "mde": 0.05,
+    "mde_reason": "Section 4 needs only to tell whether coverage explains a large share (> .15) of the .27 drop; .05 AUROC is the smallest difference worth a sentence in the paper."
+  },
+  "guardrails": [],
+  "budget": {
+    "hours": 0.33,
+    "review_reserve_pct": 15
+  },
+  "axes": {
+    "run_cost": "seconds per condition (cached scores, CPU bootstrap)",
+    "factor_geometry": "one categorical factor: condition (8 levels), descriptive",
+    "noise_drift": "none: deterministic cached scores; sampling noise from clusters via bootstrap",
+    "batch_or_sequential": "batch: one script computes every row"
+  },
+  "metric_type": "quantitative",
+  "execution_driver": "local_code",
+  "constraints": "<= 20 min (Om); CPU; reuse E01 caches (harness/cache.json, raw/lme_items_v1cover.json, cache_holdout.json); no new encoding; no paid API",
+  "data": "E01 caches only",
+  "priors": {
+    "from_experiments": [
+      "001-queryshift-v2-proxy-I9",
+      "001-queryshift-v2-proxy-I1",
+      "001-queryshift-v2-proxy-I3",
+      "E01-gate-regimes"
+    ],
+    "estimated_sigma": 0.137,
+    "sigma_basis": "same metric",
+    "top_surprises": [
+      "E01-gate-regimes: LME _abs dense .948 was a haystack-coverage artifact (traps ~32% embedded); full haystack gives .678",
+      "001-queryshift-v2-proxy-I3: Raw dense top-1 cosine separates LongMemEval real _abs at AUROC .948 (n=30) while synthetic traps reach only ~.61; z-normalising against the tail destroys this signal (.536). On LoCoMo all retrieval scores are at or below chance."
+    ],
+    "designs_used": [
+      "ab -> KILL",
+      "ab -> KILL",
+      "ab -> KILL",
+      "ab -> INCONCLUSIVE"
+    ],
+    "process_fixes": [
+      "assert equal haystack coverage per class and cached-vs-live embedding identity before any proxy reads a score",
+      "Never chain run_harness main + verdict.py final in the same command as the pilot gate; run check_state.py next alone after the pilot and stop on any failure. When n is capped by the data, write that cap into design.json so a pilot shortfall goes to the gate question up front."
+    ]
+  }
+}

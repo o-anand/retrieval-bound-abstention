@@ -1,0 +1,84 @@
+{
+  "question": "With a small local reader (Qwen2.5-3B-Instruct, 4-bit) answering from the top-5 retrieved turns, which abstention policy gives the lowest selective risk (AURC): (1) prompt-only abstention, (2) dense top-1 floor gate, (3) speaker attribution gate, (4) unconditional product gate, (5) two-stage cascade (dense floor, then speaker check only on queries that pass the floor)?",
+  "decision": "Which gate the paper recommends as the architecture for memory QA abstention, and whether the cascade turns the E01 negative result into a constructive design.",
+  "mode": "quick",
+  "autonomy": "L2",
+  "campaign": "experiments/C02-orthogonal-gate",
+  "risk_tier": "T0",
+  "domain_tags": [
+    "memory-qa",
+    "abstention",
+    "selective-prediction"
+  ],
+  "estimand": "AURC (area under the risk-coverage curve; risk = share of answered questions that are wrong, where answering any trap is wrong) on a stratified sample; paired cluster bootstrap (B=2000, seed 0) of AURC differences between arms on the same questions",
+  "hypothesis": {
+    "statement": "On the pooled main sample (LoCoMo + LongMemEval; BEAM reported separately), the cascade has lower AURC than each of prompt-only, dense floor, speaker and product.",
+    "sided": "two",
+    "sided_reason": "E01 showed gates can be worse than baselines; the paper reports either direction."
+  },
+  "rivals": [
+    {
+      "explanation": "the reader already abstains well; gates add nothing",
+      "predicts": "prompt-only AURC <= cascade AURC"
+    },
+    {
+      "explanation": "the cascade is the dense floor in disguise (speaker = 1.0 for most non-LoCoMo questions)",
+      "predicts": "cascade - dense floor AURC within +-.01 outside the speaker stratum"
+    },
+    {
+      "explanation": "artifact of the setup: risk is driven by reader accuracy on answerables, not by gating (correctness metric noise)",
+      "predicts": "all gate arms within +-.02 of each other and of a random-order gate"
+    },
+    {
+      "explanation": "ALIEN (forensic provenance): an answer-provenance check (share of answer words found in the retrieved turns) beats every retrieval-side gate",
+      "predicts": "provenance AURC < cascade AURC"
+    }
+  ],
+  "primary_metric": {
+    "name": "aurc",
+    "higher_is_better": false,
+    "mde": 0.02,
+    "mde_reason": "A .02 AURC change is about 2 wrong answers per 100 answered across all coverages; smaller differences would not change the recommended architecture."
+  },
+  "guardrails": [],
+  "budget": {
+    "hours": 2.5,
+    "review_reserve_pct": 15
+  },
+  "axes": {
+    "run_cost": "~3 s per reader call on an RTX 3050 (2 prompts x ~450 questions, ~50 min); scoring is CPU seconds",
+    "factor_geometry": "one categorical factor: abstention policy (5 arms + exploratory provenance + random control)",
+    "noise_drift": "reader is greedy (deterministic); sampling noise from clusters via bootstrap",
+    "batch_or_sequential": "batch: one reader pass, then all arms scored on the same outputs"
+  },
+  "metric_type": "quantitative",
+  "execution_driver": "local_code",
+  "constraints": "no paid API; local Qwen2.5-3B-Instruct 4-bit (~/.vreader); gate scores and floor thresholds reused from E01 (no tuning on this sample); BEAM separate (question-text artifact)",
+  "data": "E01 caches (harness/cache.json) for gate scores; LoCoMo locomo10.json, LongMemEval-S cleaned, BEAM 100K/500K parquet for turn text and gold answers",
+  "priors": {
+    "from_experiments": [
+      "001-queryshift-v2-proxy-I9",
+      "001-queryshift-v2-proxy-I1",
+      "001-queryshift-v2-proxy-I3",
+      "E01-gate-regimes",
+      "E02-artifact-table"
+    ],
+    "estimated_sigma": 0.22,
+    "sigma_basis": "other metrics with the same tags",
+    "top_surprises": [
+      "E02-artifact-table: the coverage drop is concentrated: 14/30 traps lose >.3, top 5 carry 44%; BEAM vs LME filler gap only +.12 (lower .024)",
+      "E01-gate-regimes: LME _abs dense .948 was a haystack-coverage artifact (traps ~32% embedded); full haystack gives .678"
+    ],
+    "designs_used": [
+      "ab -> KILL",
+      "ab -> KILL",
+      "ab -> KILL",
+      "ab -> INCONCLUSIVE",
+      "ab -> ADOPT"
+    ],
+    "process_fixes": [
+      "A/A arm must pin the unit (same trap each replicate), not ride the control seed",
+      "assert equal haystack coverage per class and cached-vs-live embedding identity before any proxy reads a score"
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+E03 (reader risk-coverage): H FAILS with Qwen2.5-3B and again with 7B. Recommend reader-side abstention, not a retrieval gate.
+Cascade vs prompt-only: LOSE, +.084 [+.028, +.134] AURC (3B), +.168 [+.105, +.230] (7B; same locked rule, unplanned replication).
+Cascade = dense floor (-.001, +.009; INCONCLUSIVE) = product (NO_DIFFERENCE); beats speaker only with 3B (-.065 [-.119, -.013]).
+Robust across F1 thresholds; fragile in one place: counting forced refusals as abstentions makes the 3B gap n.s. (+.037).
+Post hoc (not pre-registered): gold answer in the top-5 turns for only 40% of answerables; accuracy .63/.71 with it, .11 without.
+Controls pass (oracle .50/.48, random .85/.82). SURPRISE: prompt-only won by a wide margin. E03 ~4.3 h; campaign over the 6 h envelope.
+Files: E03-reader-aurc/results.md, figures/fig_e03_risk_coverage.png. Teardown: harness kept; nothing large regenerable left.
+Next: retrieval recall is the bottleneck. Test reader-side signals (provenance, P(True)) on a higher-recall retriever.

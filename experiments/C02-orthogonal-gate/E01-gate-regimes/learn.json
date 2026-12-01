@@ -1,0 +1,7 @@
+{
+ "observed_noise": 0.137,
+ "runtime_minutes": 156,
+ "what_surprised_us": "LME _abs dense .948 was a haystack-coverage artifact (traps ~32% embedded); full haystack gives .678",
+ "estimate_vs_actual": "time 1.5 h planned vs ~2.6 h; effect: product predicted ~dense in R2, actually -.067 (LME) and -.152 (BEAM) below dense",
+ "process_fix": "assert equal haystack coverage per class and cached-vs-live embedding identity before any proxy reads a score"
+}

@@ -1,0 +1,11 @@
+{
+ "pipelines": {},
+ "counts": {
+  "R2:beam:ans": 280,
+  "R2:beam:trap": 70
+ },
+ "kinds": {
+  "ans": 280,
+  "abs": 70
+ }
+}

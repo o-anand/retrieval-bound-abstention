@@ -1,0 +1,8 @@
+E02 (artifact table): CONFIRMED. Most of the old .948 was a coverage artifact.
+Same 470 LongMemEval items: dense AUROC .948 with ~32% of trap haystacks embedded, .678 with all turns (paired +.271 [.189, .352], 30 traps).
+That is 60% of the gap to chance. Trap top-1 cosine rose .272 -> .451; answerables stayed at .539.
+ShareGPT filler still helps a little: LME full .678 vs BEAM coherent haystacks .555 (+.123 [.004, .245]); BEAM-1M .468.
+Near-miss traps (same haystack, wrong entity/time) .633 [.584, .682] are not separable from full-coverage absence (.678).
+So raw cosine's true absence boundary is about .6-.68 whenever the haystack is fully embedded.
+Caveat: the point values were known from E01 before the claims were written; this is a confirmation table, not a blind test.
+Files: E02-artifact-table/results.md (Section 4 table), raw/table.json.

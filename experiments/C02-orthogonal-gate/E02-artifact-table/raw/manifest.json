@@ -1,0 +1,24 @@
+{
+ "code": {
+  "harness/score_e02.py": "28959f1af946906cc7bdb18156b0fefa98d10dea61962c987badc43cbd13dad2",
+  "harness/table_e02.py": "5ce6ec7488b0a06c3e130c55d67e0b8cddecea37ae1a9abe90e2a850dbae9520",
+  "../E01-gate-regimes/harness/score_e01.py": "5e1c0454cffd42f282ae66e89ef6cfe38f51c9488d97d8bd09620ae240bbe12b"
+ },
+ "data": {
+  "../E01-gate-regimes/harness/cache.json": "006a1062c82503b7465c2203f49b3e68543437263eb7cecd16610babdeec569f",
+  "../E01-gate-regimes/raw/lme_items_v1cover.json": "eae25541b1580d857e7de00472b76e1ceb9ae5327b895cbb680ceaa9c9284a3e",
+  "../E01-gate-regimes/harness/cache_holdout.json": "c21bbac7e6b4195a565a52965bf2828bf05b80f9b9ac449bb6d495f0da7ffda5"
+ },
+ "git": "9927684b5f7309c5af25ffa1f4f81d951cf90369",
+ "environment": {
+  "python": "3.14.0",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "PYTHONHASHSEED": "7"
+ },
+ "seeds": {
+  "traps": "0-29",
+  "controls": "1000-1004",
+  "bootstrap": "B=2000 seed 0"
+ },
+ "command": "python -I harness/score_e02.py --arm {arm} --seed {seed}; python -I harness/table_e02.py --out raw/table.json"
+}

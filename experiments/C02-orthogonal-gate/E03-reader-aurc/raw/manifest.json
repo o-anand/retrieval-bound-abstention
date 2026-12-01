@@ -1,0 +1,44 @@
+{
+ "written": "2026-12-01",
+ "git_parent": "8c04368a7260f5c78834e9b0d36217feebc89bc9",
+ "models": {
+  "3B": "Qwen/Qwen2.5-3B-Instruct, 4-bit nf4, greedy",
+  "7B": "Qwen/Qwen2.5-7B-Instruct, 4-bit nf4, greedy"
+ },
+ "hardware": "RTX 3050 6 GB laptop, Windows 11",
+ "seeds": {
+  "bootstrap": 0,
+  "B": 2000
+ },
+ "commands": [
+  "python harness/reader_e03.py  (3B, 450 Q incl. BEAM)",
+  "READER_MODEL=Qwen/Qwen2.5-7B-Instruct READER_FILE=reader_q7.jsonl python harness/reader_e03.py --main-only",
+  "python -I harness/aurc_e03.py --out raw/aurc.json ; READER_FILE=reader_q7.jsonl python -I harness/aurc_e03.py --out raw/aurc_q7.json",
+  "python -I harness/sens_e03.py (both readers)",
+  "python -I harness/diag_gold_e03.py --out raw/gold_diag.json",
+  "python -I harness/fig_e03.py"
+ ],
+ "python": "3.14.0",
+ "sha256": {
+  "harness/sample.json": "d901f412c68d824d694123c9c8927016de643a1e1f8030a60e71fd141a21115f",
+  "harness\\aurc_e03.py": "5503bf36b1439388f6d2456ef7658a4aa9d53b5778cf5314d28c48aea7a9910d",
+  "harness\\build_e03.py": "b09961485827d4a90da211ac22aa26d72d5b9eb7c0896eef859328e18e76f492",
+  "harness\\diag_gold_e03.py": "edb9cccaac1ecdd516791aec68568bd6b2e1ddbdfc6dd2e0b4d5c0eb9245ed5e",
+  "harness\\fig_e03.py": "aac1c28d86b96216b8625ebd2522cdbca6a955b4bfca0292e156a6e15e477f50",
+  "harness\\reader_e03.py": "644664051c75cfde035271e73db56e9367287363e55b9895a0c7c4bbaa71f6f6",
+  "harness\\score_e03.py": "22833f975b0f191aa4ab27cfe18e25e3fadb432049952cf93b9390e5edd9a777",
+  "harness\\sens_e03.py": "6c4452bda6a81a2981500df952dc41867c5b41cfa2d9fa78d6b47467f079b95b",
+  "raw\\aurc.json": "fbca0132f829ab84dbe84cc0c6c83be4b9bee78323b8b70ec10832ab2705fadd",
+  "raw\\aurc_q7.json": "c31ebcabacfdee41b71dfda0af9a94c48c71f5d0f1c5d4fb189736eb15c5bc56",
+  "raw\\context_pointers.json": "46c90417539490c492b17fe07e9b9e2387bc9bbf6913dc0a45fa24b077d7290a",
+  "raw\\gold_diag.json": "7d36bcd60252be7296b11bce7c38fb24b33804613a7e33ab8c19702c8cde8736",
+  "raw\\locks.json": "2cd3eef43084e781ee451298de684faed7fbf566b28e7bb066331ea5f233283c",
+  "raw\\priors.json": "78e6ce0b33559ce4861ebbd48a8bdd4bb2f35e6e7745e2b9ff1760804bc5e63d",
+  "raw\\reader.jsonl": "3249bf090aeda7739aa3174612e5fd797e962573ab8333fc63a67eb0b7f02aec",
+  "raw\\reader_q7.jsonl": "4355716320fc63b3cbce053e54a5f775008fbadc3920a55fce6603231249953b",
+  "raw\\reader_q7_smoke.jsonl": "2b6292417329538d29df63e7ae4181541f665435ac7c5f70b9c7e0618f1529c0",
+  "raw\\sens.json": "39141620663d737c21429c72a53837182c5ee284a934df35c1496ccc3134a452",
+  "raw\\sens_q7.json": "0637e9076f82d7a5f39b88c0d6536d8c61d1a53c3a63e8888eef54e831c87f60",
+  "raw\\state_log.jsonl": "d1c144b89a922ee94325135f9d7f4f3d6b7cb0b8004dad4ac36b0c1ade5cbcdc"
+ }
+}

@@ -1,0 +1,37 @@
+{
+ "STATE": {
+  "locked_at": "tracker",
+  "sha256": "47acd618a9d45e43b901feaf0edae12ffaa1764399fb271bebf55607e9e7d9a5",
+  "ts": "2026-11-30T21:05:31"
+ },
+ "design.json": {
+  "locked_at": "AWAITING_APPROVAL",
+  "sha256": "9d174551d28559137f4def09c42cdb3a0d43201aae1b89ff03f6c37b30dd8620",
+  "ts": "2026-11-30T19:49:38"
+ },
+ "design_matrix.csv": {
+  "locked_at": "DESIGN",
+  "sha256": "40f163f25454aab8750cf98aa02b9fa4772af0a118cbe6d7e7da942efa8c5a2d",
+  "ts": "2026-11-30T19:49:37"
+ },
+ "problem.json": {
+  "locked_at": "UNDERSTAND",
+  "sha256": "4462c930c15b54cdedbe7ff7c0b55f0bba6ddb0a0ba60dd09b9d69fd0b66d6c5",
+  "ts": "2026-11-30T18:26:43"
+ },
+ "raw_results.csv": {
+  "locked_at": "RUNNING",
+  "sha256": "c8bd3c262335d11d57d556099a5340b9b6cd5bb5de6e3609ee16671a7c1e9677",
+  "ts": "2026-11-30T21:02:11"
+ },
+ "sealed/predictions.json": {
+  "locked_at": "UNDERSTAND",
+  "sha256": "3ab66cdfa86ec03d594dd431ef9d3ce7132a5912d5c980d732d24b5fad619060",
+  "ts": "2026-11-30T18:26:43"
+ },
+ "verdict.json": {
+  "locked_at": "ANALYZING",
+  "sha256": "c9ceb3d66a439fc97b49055ea28d1b417bc7d87944be7fc97547c917f9378d7e",
+  "ts": "2026-11-30T21:04:32"
+ }
+}

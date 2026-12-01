@@ -1,0 +1,17 @@
+{
+ "STATE": {
+  "locked_at": "tracker",
+  "sha256": "057933eabf4369f7a09bb9b5465b28c51341cbac31cac412134a76a2c5b0f629",
+  "ts": "2026-11-30T21:29:12"
+ },
+ "problem.json": {
+  "locked_at": "UNDERSTAND",
+  "sha256": "0989d947d3c8f6ff470830a182dd6e2632d489a7aa4a73b5d498d94df7251ad9",
+  "ts": "2026-11-30T21:28:53"
+ },
+ "sealed/predictions.json": {
+  "locked_at": "UNDERSTAND",
+  "sha256": "060c8510b036768c98b525fd545c480ded778d56086814feadac43071033f6c9",
+  "ts": "2026-11-30T21:28:53"
+ }
+}

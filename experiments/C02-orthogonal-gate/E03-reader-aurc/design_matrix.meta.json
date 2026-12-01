@@ -1,0 +1,13 @@
+{
+  "design": "ab",
+  "factors": [],
+  "notes": [
+    "arms paired by seed: every arm runs every seed",
+    "control rows: aa = same config repeated (noise floor), neg_control = no-effect manipulation (e.g. shuffled labels), pos_control = known-effect manipulation, pilot_pair = both arms on the same seeds (sizes paired designs)"
+  ],
+  "n_runs": 131,
+  "n_main_explore": 120,
+  "csv_sha256": "61642d5067e22f935e55fdb527617c8e064b622628458b1df02347b3b8112d78",
+  "config_sha256": "33e1786470be3e788d73190328ae8c031629163053b4c04d8f26abdc2d0dab6c",
+  "generated_by": "doe_generator.py"
+}

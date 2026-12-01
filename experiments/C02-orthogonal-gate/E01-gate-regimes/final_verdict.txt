@@ -1,0 +1,8 @@
+KILL (H1): the speaker x dense gate does not dominate. It wins only on speaker traps and loses to plain dense on absence traps. Do not adopt it as a general gate.
+Key number: product - dense on LongMemEval _abs -.067 AUROC [-.118, -.012]; BEAM -.152 [-.187, -.115]; BEAM-1M holdout -.102 [-.161, -.044]. On LoCoMo speaker traps it gains +.062 [.035, .082] over dense.
+Robust: two margins (.05, .02), the held-out BEAM-1M split and two other combination rules (lex, rank-mean) all agree.
+Checks passed: A/A (split-half ratio .94-1.03), shuffled labels, oracle, embedding alignment (|1-cos| < 6e-5), item counts.
+SURPRISE: I3's dense .948 on LME _abs was a pipeline artifact (only ~32% of trap haystacks embedded); full haystack gives .678. Speaker inverts on BEAM (.319).
+Results: experiments/C02-orthogonal-gate/E01-gate-regimes/results.md
+Teardown: harness and caches kept (feed E02 and E03); project code unchanged; nothing committed.
+Next: E02 (the .948 artifact, coverage vs filler vs near-miss), then E03 reader risk-coverage with the speaker gate used only for speaker-type questions.

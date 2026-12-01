@@ -1,0 +1,346 @@
+{
+ "design_type": "ab",
+ "why": "One discrete factor (gate score) on the same fixed items: a paired census over 40 cluster units plus a per-component cluster bootstrap uses all the data, and one cache feeds every arm.",
+ "candidates": [
+  {
+   "name": "paired census: 8 arms x 40 units (10 R1 LoCoMo conversations, 10 R2 LME groups, 10 R2 BEAM groups, 10 R3 LME groups); per-unit AUROC for verdict.py (DESCRIPTIVE only), plus per-component cluster bootstrap of pooled AUROC differences with an intersection-union dominance rule over 4 components (harness/dominance.py), which alone decides H1",
+   "runs": 320,
+   "assumption": "scores are deterministic given the cache; clusters (conversation / source haystack) are independent units",
+   "failure_modes": "R1 has 10 clusters only (bootstrap undercovers); LME _abs has 30 traps (wide R2-LME CI); per-unit AUROC differs from pooled AUROC",
+   "decision": "chosen"
+  },
+  {
+   "name": "unclustered DeLong test per regime",
+   "runs": 15,
+   "assumption": "items independent",
+   "failure_modes": "items share a conversation or haystack, so the variance is too small",
+   "decision": "rejected: ignores clustering; used only as a variance lower bound if needed"
+  },
+  {
+   "name": "per-cluster random-effects meta-analysis of paired AUROC differences",
+   "runs": 200,
+   "assumption": "every cluster holds both classes",
+   "failure_modes": "most LME haystacks hold 0 or 1 trap, so per-cluster AUROC is undefined",
+   "decision": "rejected as primary: kept as sensitivity through per-unit verdict.py"
+  }
+ ],
+ "doe_config": {
+  "design": "ab",
+  "arms": [
+   "dense",
+   "speaker",
+   "product",
+   "floor",
+   "rmp",
+   "lex",
+   "rankmean",
+   "qonly"
+  ],
+  "n_seeds": 40,
+  "controls": {
+   "aa": {
+    "replicates": 3,
+    "arm": "dense_aa"
+   },
+   "neg_control": {
+    "replicates": 5,
+    "arms": [
+     "shuffle"
+    ]
+   },
+   "pos_control": {
+    "replicates": 4,
+    "arm": "oracle"
+   },
+   "pilot_pair": {
+    "replicates": 3,
+    "arms": [
+     "dense",
+     "product"
+    ]
+   }
+  },
+  "expect_interactions": [],
+  "holdout_seeds": [
+   100,
+   101,
+   102,
+   103,
+   104,
+   105,
+   106,
+   107,
+   108,
+   109
+  ],
+  "random_seed": 0
+ },
+ "power_output": "power-means: Cohen d=0.333 -> n=73 pairs (alpha=0.05, power=0.8, two-sided, achieved power=0.802). n is capped by the data at 40 units (all of it); assumed per-unit paired SD .06 from I9 (.052). With 40 units the verdict.py test detects about .027 at 80% power. The H1 decision uses the pooled cluster bootstrap (dominance.py), which uses every cluster (10 + ~500 + 55 + ~200). PILOT (2026-11-30): paired per-unit sd .137 (pilot_pair units 0/10/20 span regimes, so mostly between-regime spread); with 40 units verdict.py resolves about .063 with t-correction, so its mde is .065. verdict.py stays descriptive; H1 is decided by dominance.py (margins .05/.02, sized by Hanley-McNeil).",
+ "analysis": {
+  "arms": [
+   "dense",
+   "speaker",
+   "product",
+   "floor",
+   "rmp",
+   "lex",
+   "rankmean",
+   "qonly"
+  ],
+  "baseline": "dense",
+  "candidate": "product",
+  "arm_col": "arm",
+  "metric": "auroc",
+  "higher_is_better": true,
+  "test": "paired",
+  "pair_col": "seed",
+  "cluster_col": null,
+  "alpha": 0.05,
+  "sided": "two",
+  "mde": 0.065,
+  "n_per_arm": 40,
+  "adopt_rule": "estimate_reaches_mde",
+  "adopt_min": 0.0,
+  "equivalence_margin": 0.065,
+  "confirmation_required": true,
+  "guardrails": [],
+  "control_bands": {
+   "aa_max_diff": 0.001
+  },
+  "controls": {
+   "aa": {},
+   "neg_control": {
+    "band": [
+     0.35,
+     0.65
+    ]
+   },
+   "pos_control": {
+    "arm": "oracle",
+    "reference": "dense",
+    "expect": "higher"
+   }
+  },
+  "must_match": [
+   "items",
+   "haystack",
+   "encoder"
+  ],
+  "h1_decision": "harness/dominance.py decides H1: 4 components (R1-locomo, R2-lme, R2-beam, R3-lme primary = nm-entity + nm-time), cluster bootstrap B=5000 seed 0, per component and baseline PASS (lo95 >= -m) / FAIL (lo95 < -m and hi95 < 0) / INCONCLUSIVE (else); primary margin m = .05 (Hanley-McNeil expected half-widths of a paired difference at AUROC .75, r=.5: R1 .023, R2-lme .074, R2-beam .045, R3 .055; .02 is below what R2/R3 can resolve), m = .02 reported as secondary; gain vs a baseline = some component with lower bound > 0 on the 1-.05/4 (98.75%) interval. Verdict: DOES_NOT_DOMINATE if any FAIL, else INCONCLUSIVE if any INCONCLUSIVE, else DOMINATES if gain vs both baselines, else NON_INFERIOR_ONLY. Mapping to problem.json decision: DOMINATES -> adopt the combined gate; NON_INFERIOR_ONLY -> no gain claim; DOES_NOT_DOMINATE -> regime-dependent result, name the FAIL component(s); INCONCLUSIVE -> underpowered, no dominance claim either way (never reported as a failing regime). verdict.py on per-unit AUROC is descriptive only and never overrides dominance.py.",
+  "secondary": "Exploratory, no multiplicity claim: floor (tuned cutoff), rmp (extra inputs, ALIEN H4: rmp - dense lower bound > 0 in R2 and R3), lex (speaker then dense) and rankmean (mean percentile rank). A negative H1 refutes the multiplicative product form, not every orthogonal combination; lex and rankmean bound that. qonly = sham: a component with |AUROC(qonly) - .5| > .10 is flagged surface-confounded.",
+  "notes_controls": "dense_aa = determinism check (same code twice on unit 0, spread must be 0); the real A/A noise check is dominance.py split-half: SD(dense AUROC half1 - half2) / (2 x bootstrap SD) should lie in [.7, 1.4]. shuffle = product with labels permuted over a whole regime-dataset (SD ~.055 even for R2-lme), replicates at units 0/10/20/30/0 so every regime-dataset is covered; oracle at units 0/10/20 checks labels per dataset. Item counts and embedding alignment are asserted in harness/augment_e01.py (raw/build_checks.json)."
+ },
+ "parity": {
+  "tuning_budget": {
+   "dense": "none",
+   "speaker": "none (v1 rule verbatim, question-only)",
+   "product": "none (parameter-free)",
+   "floor": "one cutoff, leave-one-unit-out",
+   "rmp": "none (10 foreign haystacks fixed by hash)",
+   "lex": "none",
+   "rankmean": "none (label-free ranks)",
+   "qonly": "none (label-free IDF)"
+  },
+  "inputs_features": {
+   "dense": "question + own haystack",
+   "speaker": "question + dense top-10 turns",
+   "product": "both",
+   "floor": "both",
+   "rmp": "question + own and 10 foreign haystacks",
+   "lex": "question + own haystack + dense top-10",
+   "rankmean": "same as product",
+   "qonly": "question text only (sham)"
+  },
+  "training_treatment": {
+   "dense": "no training",
+   "speaker": "no training",
+   "product": "no training",
+   "floor": "no training",
+   "rmp": "no training",
+   "lex": "no training",
+   "rankmean": "no training",
+   "qonly": "no training"
+  },
+  "seeds_compute_time": {
+   "dense": "same 40 units",
+   "speaker": "same",
+   "product": "same",
+   "floor": "same",
+   "rmp": "same",
+   "lex": "same",
+   "rankmean": "same",
+   "qonly": "same"
+  },
+  "config_source": {
+   "dense": "I3 raw top-1 (the strongest LME signal known, .948)",
+   "speaker": "v1 analyze_spk score(), strongest LoCoMo gate (.716 with forced answers)",
+   "product": "harness/score_e01.py",
+   "floor": "harness/score_e01.py",
+   "rmp": "harness/build_e01.py",
+   "lex": "harness/score_e01.py",
+   "rankmean": "harness/score_e01.py",
+   "qonly": "harness/augment_e01.py"
+  }
+ },
+ "arm_settings": {
+  "dense": {
+   "items": "cache.json",
+   "haystack": "own",
+   "encoder": "MiniLM-L6"
+  },
+  "speaker": {
+   "items": "cache.json",
+   "haystack": "own",
+   "encoder": "MiniLM-L6"
+  },
+  "product": {
+   "items": "cache.json",
+   "haystack": "own",
+   "encoder": "MiniLM-L6"
+  },
+  "floor": {
+   "items": "cache.json",
+   "haystack": "own",
+   "encoder": "MiniLM-L6"
+  },
+  "rmp": {
+   "items": "cache.json",
+   "haystack": "own + 10 foreign",
+   "encoder": "MiniLM-L6"
+  },
+  "dense_aa": {
+   "items": "cache.json",
+   "haystack": "own",
+   "encoder": "MiniLM-L6"
+  },
+  "shuffle": {
+   "items": "cache.json",
+   "haystack": "own",
+   "encoder": "MiniLM-L6"
+  },
+  "oracle": {
+   "items": "cache.json",
+   "haystack": "own",
+   "encoder": "MiniLM-L6"
+  },
+  "lex": {
+   "items": "cache.json",
+   "haystack": "own",
+   "encoder": "MiniLM-L6"
+  },
+  "rankmean": {
+   "items": "cache.json",
+   "haystack": "own",
+   "encoder": "MiniLM-L6"
+  },
+  "qonly": {
+   "items": "cache.json",
+   "haystack": "none (question text only)",
+   "encoder": "none"
+  }
+ },
+ "confound_justification": {
+  "rmp": "uses 10 foreign haystacks of the same dataset (extra information and compute) by design: it is the ALIEN null-reference arm; exploratory, excluded from the matched H1 comparison",
+  "qonly": "sees no haystack by design (sham arm for surface artifacts); never a candidate",
+  "speaker_vs_dense": "speaker is computed over the dense top-10 turns, so it is not independent of dense; 'orthogonal' is an empirical claim, Spearman(spk, dense) reported per component",
+  "floor": "one cutoff fitted leave-one-unit-out on answerables only; exploratory",
+  "haystack": "rmp reads 10 foreign haystacks (ALIEN null reference) and qonly reads none (sham) by design; neither is the H1 candidate or an H1 baseline. The H1 comparison (product vs dense vs speaker) is fully matched on own haystack; rmp and qonly are reported separately as exploratory/sham rows.",
+  "encoder": "qonly uses no encoder by design (question-text sham for surface artifacts); every H1 arm uses MiniLM-L6. qonly is reported only as the sham flag."
+ },
+ "field_pitfalls": [
+  {
+   "pitfall": "pooling datasets mixes cosine scales",
+   "mitigation": "R2 = mean of within-dataset AUROCs; per-unit rows are single-dataset"
+  },
+  {
+   "pitfall": "near-miss traps may stay answerable",
+   "mitigation": "replacement word must be absent from every evidence session; hand audit of 30 traps before scoring results are read; validity rate reported"
+  },
+  {
+   "pitfall": "LME _abs has 30 traps",
+   "mitigation": "BEAM adds 110 abstention items; undecidable flag when the CI is wider than 2 x margin"
+  },
+  {
+   "pitfall": "10 LoCoMo clusters: bootstrap undercovers",
+   "mitigation": "report per-conversation paired differences and a jackknife SE; label R1 CI optimistic"
+  },
+  {
+   "pitfall": "speaker score is near-binary (ties)",
+   "mitigation": "mid-rank AUROC; tie fraction reported"
+  },
+  {
+   "pitfall": "MiniLM truncates turns at 256 word pieces (long BEAM turns)",
+   "mitigation": "accepted risk: same encoder as v1; mean BEAM turn length reported"
+  },
+  {
+   "pitfall": "question-only speaker rule differs from v1 (no forced answer)",
+   "mitigation": "diagnostic: speaker AUROC on the v1 s1 items for comparison"
+  },
+  {
+   "pitfall": "LME outside practitioner reports dense .753 on _abs vs our .948",
+   "mitigation": "E02 analyses it; E01 reports the 470-answerable variant (with preference) as sensitivity"
+  },
+  {
+   "pitfall": "nm-detail traps mostly answerable (audit 2/11 valid)",
+   "mitigation": "excluded from R3 primary; reported as stratum"
+  },
+  {
+   "pitfall": "v1 LoCoMo turn vectors (b9) are in v1's global date order, not file order",
+   "mitigation": "found by the M3 alignment check; build maps every turn through v1 eval_b6.Data (conv, dia_id) -> row; live re-encode check |1-cos| < 1e-3 on 30 turns and 30 questions per pipeline"
+  },
+  {
+   "pitfall": "v1 LME vectors (b7) cover only sessions v1 streams needed: _abs haystacks ~32% covered vs 100% for answerables, so dense top-1 of traps ran over a third of the haystack",
+   "mitigation": "10,007 missing turns encoded live (same pipeline); old items kept in raw/lme_items_v1cover.json for E02 (likely part of the .948 vs .753 gap)"
+  },
+  {
+   "pitfall": "R3 circularity: syn traps from the same slot-swap family as the gate",
+   "mitigation": "R3 primary = same-haystack nm-entity + nm-time; syn and nm-detail are strata"
+  },
+  {
+   "pitfall": "question-only speaker is identical for a source and its swapped trap unless the who-slot changes",
+   "mitigation": "expectation written down: speaker AUROC ~.5 in R3 by construction"
+  },
+  {
+   "pitfall": "10 LoCoMo clusters: percentile bootstrap undercovers",
+   "mitigation": "label R1 CI optimistic; per-conversation differences reported; split-half A/A calibration"
+  }
+ ],
+ "allowed_classB_fallbacks": [],
+ "diagnostics_planned": [
+  "pooled AUROC per regime, dataset, trap kind (abs type, nm-entity/time/detail, syn kinds), BEAM split",
+  "speaker tie fraction per regime",
+  "near-miss trap audit (30, by hand)",
+  "per-conversation paired differences in R1 + jackknife",
+  "rmp vs dense (H4)"
+ ],
+ "estimated_hours": 1.5,
+ "stages": [
+  {
+   "name": "final"
+  }
+ ],
+ "smoke_check": {
+  "frames": 10,
+  "skip_reason": null
+ },
+ "run_command": "python -I harness/score_e01.py --arm {arm} --seed {seed}",
+ "review_log": [
+  {
+   "date": "2026-11-30",
+   "change": "before any score was read: hand audit (raw/nm_audit.json) found nm-detail traps mostly still answerable (2/11 valid); R3 primary traps now exclude nm-detail, which is reported separately. No change to arms, metric, margin or the dominance rule."
+  },
+  {
+   "date": "2026-11-30",
+   "change": "review-1 (FIX-THEN-RUN, same-model fallback: no OPENAI/GEMINI key) answered before any score was read. M1: margin .05 primary from Hanley-McNeil half-widths (.023/.074/.045/.055), .02 secondary; INCONCLUSIVE state; mapping to the problem decision written. M2: R3 primary = nm-entity + nm-time (99 traps); syn and nm-detail strata; slot_vector's speaker part is the v1 analyze_spk rule designed on LoCoMo in v1, before I9 made the syn traps, so it is not tuned on them; speaker ~.5 in R3 expected by construction. M3: alignment check added (augment_e01.py); it FOUND two real bugs, both fixed: LoCoMo rows misaligned (v1 date order) and LME _abs haystacks 32% covered. M4: qonly sham arm + flag. M5: control units spread over regimes; shuffle pooled per regime-dataset; real A/A = split-half; counts asserted. M6: R2-lme and R2-beam separate IUT components (R2-beam alone is the rival-3 test). M7: gain at 1-.05/4; lex and rankmean secondary; PREDICTION written before scores: R1 product < speaker likely (dense ~chance on LoCoMo in I3), so R1 vs speaker is the likeliest FAIL. M8: verdict.py descriptive only; one-class units raise an error (none expected: checked from counts). M9: confound_justification filled; floor, rmp exploratory; Spearman(spk, dense) per component."
+  },
+  {
+   "date": "2026-11-30",
+   "change": "review-2 (raw/review-2.md, same-model fresh context): SOUND, 0 new must-fix; M1-M9 checked. Reporting notes adopted: FAIL wording = 'significantly worse, inferiority beyond m not excluded'; lead with per-component statuses; note R3 answerable pool (199) vs 99 primary traps and add a paired-source sensitivity (descriptive); split-half A/A ratio reported, not enforced."
+  },
+  {
+   "date": "2026-11-30",
+   "change": "pilot PILOT_RECALIBRATE (noise floor): descriptive verdict.py mde .02 -> .065 (t-corrected 40-unit resolution of sd .137, rounded up; n capped at 40 = all data) (40 units, sd .137); A/A, shuffle and oracle controls all passed; H1 rule, arms, margins and run table unchanged."
+  }
+ ],
+ "review_independence": "same-model fallback: no OPENAI/GEMINI key (cross_judge NO_CROSS_MODEL)"
+}

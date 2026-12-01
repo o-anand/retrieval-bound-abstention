@@ -1,0 +1,17 @@
+{
+  "_note": "SEALED. Never give this file or its contents to any subagent. Sealed by check_state.py seal; opened after the verdict.",
+  "written": "2026-11-30, before any E01 data",
+  "user": {
+    "prediction": "Om's framing suggests the combined gate dominates both baselines across the three regimes.",
+    "prob_hypothesis_wins": null,
+    "favored_arm": "product",
+    "expected_effect": null
+  },
+  "organizer": {
+    "prob_hypothesis_wins": 0.2,
+    "favored_arm": "none",
+    "expected_effect": "R1: product ~ speaker (.70), > dense by +.1. R2: LME part high via dense, BEAM part dense ~.6, speaker ~.5; product ~ dense. R3: all .55-.65; product within .02 of dense. Dominance most likely fails on the 'gain in one regime vs dense' clause or on R1 loss vs speaker, because dense noise multiplies into the speaker signal.",
+    "prob_rmp_beats_dense_R2R3": 0.35,
+    "minutes": 90
+  }
+}

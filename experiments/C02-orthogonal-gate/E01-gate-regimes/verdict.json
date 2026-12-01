@@ -1,0 +1,279 @@
+{
+  "generated_by": "verdict.py final",
+  "inputs_sha256": {
+    "design": "9d174551d28559137f4def09c42cdb3a0d43201aae1b89ff03f6c37b30dd8620",
+    "results": "c8bd3c262335d11d57d556099a5340b9b6cd5bb5de6e3609ee16671a7c1e9677"
+  },
+  "decision_rule": {
+    "alpha": 0.05,
+    "sided": "two",
+    "mde": 0.065,
+    "adopt_rule": "estimate_reaches_mde"
+  },
+  "instrument": {
+    "status": "PASS",
+    "checks": [
+      {
+        "check": "A/A band",
+        "spread": 0.0,
+        "basis": "max |A/A value - median|",
+        "limit": 0.001,
+        "pass": true
+      },
+      {
+        "check": "negative control (shuffle)",
+        "mean": 0.46735379789553794,
+        "band": [
+          0.35,
+          0.65
+        ],
+        "pass": true
+      },
+      {
+        "check": "positive control",
+        "diff": 0.42485620104948096,
+        "expect": "higher",
+        "pass": true
+      }
+    ]
+  },
+  "comparisons": [
+    {
+      "arm": "speaker",
+      "test": "paired",
+      "diff": -0.1166393437134468,
+      "ci": [
+        -0.18133700771237415,
+        -0.051941679714519434
+      ],
+      "p": 0.0007750814363137352,
+      "n_baseline": 40,
+      "n_candidate": 40,
+      "mean_baseline": 0.5968350017445361,
+      "mean_candidate": 0.4801956580310893,
+      "p_holm": 0.004650488617882411,
+      "label": "KILL"
+    },
+    {
+      "arm": "product",
+      "test": "paired",
+      "diff": -0.04516485572280739,
+      "ci": [
+        -0.08101239316465947,
+        -0.009317318280955299
+      ],
+      "p": 0.014871874427067127,
+      "n_baseline": 40,
+      "n_candidate": 40,
+      "mean_baseline": 0.5968350017445361,
+      "mean_candidate": 0.5516701460217287,
+      "p_holm": 0.05948749770826851,
+      "label": "KILL"
+    },
+    {
+      "arm": "floor",
+      "test": "paired",
+      "diff": -0.054929387798952636,
+      "ci": [
+        -0.09887051179580472,
+        -0.01098826380210055
+      ],
+      "p": 0.015613588745214789,
+      "n_baseline": 40,
+      "n_candidate": 40,
+      "mean_baseline": 0.5968350017445361,
+      "mean_candidate": 0.5419056139455835,
+      "p_holm": 0.05948749770826851,
+      "label": "KILL"
+    },
+    {
+      "arm": "rmp",
+      "test": "paired",
+      "diff": -0.037193950328972485,
+      "ci": [
+        -0.056972955536719175,
+        -0.017414945121225794
+      ],
+      "p": 0.0004902417688832824,
+      "n_baseline": 40,
+      "n_candidate": 40,
+      "mean_baseline": 0.5968350017445361,
+      "mean_candidate": 0.5596410514155636,
+      "p_holm": 0.003431692382182977,
+      "label": "KILL"
+    },
+    {
+      "arm": "lex",
+      "test": "paired",
+      "diff": -0.07289907745798022,
+      "ci": [
+        -0.12801650824995475,
+        -0.017781646666005672
+      ],
+      "p": 0.010858082405510868,
+      "n_baseline": 40,
+      "n_candidate": 40,
+      "mean_baseline": 0.5968350017445361,
+      "mean_candidate": 0.5239359242865559,
+      "p_holm": 0.05429041202755434,
+      "label": "KILL"
+    },
+    {
+      "arm": "rankmean",
+      "test": "paired",
+      "diff": -0.04160202478209738,
+      "ci": [
+        -0.07666901033410875,
+        -0.006535039230086019
+      ],
+      "p": 0.021285820907061367,
+      "n_baseline": 40,
+      "n_candidate": 40,
+      "mean_baseline": 0.5968350017445361,
+      "mean_candidate": 0.5552329769624387,
+      "p_holm": 0.05948749770826851,
+      "label": "KILL"
+    },
+    {
+      "arm": "qonly",
+      "test": "paired",
+      "diff": 0.014125674875664601,
+      "ci": [
+        -0.051636307378432195,
+        0.0798876571297614
+      ],
+      "p": 0.6663387464587951,
+      "n_baseline": 40,
+      "n_candidate": 40,
+      "mean_baseline": 0.5968350017445361,
+      "mean_candidate": 0.6109606766202007,
+      "p_holm": 0.6663387464587951,
+      "label": "INCONCLUSIVE"
+    }
+  ],
+  "primary": {
+    "arm": "qonly",
+    "test": "paired",
+    "diff": 0.014125674875664601,
+    "ci": [
+      -0.051636307378432195,
+      0.0798876571297614
+    ],
+    "p": 0.6663387464587951,
+    "n_baseline": 40,
+    "n_candidate": 40,
+    "mean_baseline": 0.5968350017445361,
+    "mean_candidate": 0.6109606766202007,
+    "p_holm": 0.6663387464587951,
+    "label": "INCONCLUSIVE"
+  },
+  "robustness": {
+    "alternatives": [
+      {
+        "analysis": "welch",
+        "significant_better": false
+      },
+      {
+        "analysis": "mann-whitney",
+        "significant_better": false
+      }
+    ],
+    "label": "robust"
+  },
+  "confounds": [
+    {
+      "setting": "haystack",
+      "source": "arm_settings",
+      "by_arm": {
+        "dense": [
+          "\"own\""
+        ],
+        "speaker": [
+          "\"own\""
+        ],
+        "product": [
+          "\"own\""
+        ],
+        "floor": [
+          "\"own\""
+        ],
+        "rmp": [
+          "\"own + 10 foreign\""
+        ],
+        "dense_aa": [
+          "\"own\""
+        ],
+        "shuffle": [
+          "\"own\""
+        ],
+        "oracle": [
+          "\"own\""
+        ],
+        "lex": [
+          "\"own\""
+        ],
+        "rankmean": [
+          "\"own\""
+        ],
+        "qonly": [
+          "\"none (question text only)\""
+        ]
+      },
+      "justification": "rmp reads 10 foreign haystacks (ALIEN null reference) and qonly reads none (sham) by design; neither is the H1 candidate or an H1 baseline. The H1 comparison (product vs dense vs speaker) is fully matched on own haystack; rmp and qonly are reported separately as exploratory/sham rows."
+    },
+    {
+      "setting": "encoder",
+      "source": "arm_settings",
+      "by_arm": {
+        "dense": [
+          "\"MiniLM-L6\""
+        ],
+        "speaker": [
+          "\"MiniLM-L6\""
+        ],
+        "product": [
+          "\"MiniLM-L6\""
+        ],
+        "floor": [
+          "\"MiniLM-L6\""
+        ],
+        "rmp": [
+          "\"MiniLM-L6\""
+        ],
+        "dense_aa": [
+          "\"MiniLM-L6\""
+        ],
+        "shuffle": [
+          "\"MiniLM-L6\""
+        ],
+        "oracle": [
+          "\"MiniLM-L6\""
+        ],
+        "lex": [
+          "\"MiniLM-L6\""
+        ],
+        "rankmean": [
+          "\"MiniLM-L6\""
+        ],
+        "qonly": [
+          "\"none\""
+        ]
+      },
+      "justification": "qonly uses no encoder by design (question-text sham for surface artifacts); every H1 arm uses MiniLM-L6. qonly is reported only as the sham flag."
+    }
+  ],
+  "verdict": "INCONCLUSIVE",
+  "action": "not enough evidence: more runs or a better design | CAVEAT: arms not matched on haystack, encoder; the effect includes that difference",
+  "anomalies": [
+    "anom-41afba2c43",
+    "anom-474c1b038f",
+    "anom-2c568c8d71",
+    "anom-23f4f298a4",
+    "anom-f74a011316",
+    "anom-dcb2e0e56a",
+    "anom-a8f1f7d9c3",
+    "anom-9f8f96518c",
+    "anom-871b08226a"
+  ],
+  "plain": "VERDICT: INCONCLUSIVE\n\nWHAT WE TESTED:\nWe compared arm qonly with the baseline dense.\nThe main metric is auroc. A higher value is better.\nThe minimum useful gain is 0.065.\n\nRESULT:\nThe data is not sufficient for a decision.\nArm qonly gives 0.0141 more auroc than dense.\nThe 95% range for this difference is -0.0516 to 0.0799.\n\nWHAT TO DO:\nAdd more runs, or make the noise smaller.\nThen do the test again.\n\nWARNINGS:\nThe arms do not have the same haystack. Thus the effect includes this difference.\nThe arms do not have the same encoder. Thus the effect includes this difference.\nThe check with other analysis methods gives: robust.\n\nSURPRISES (OPPORTUNITY QUEUE):\nseed_outlier: one run of dense has robust z 20.5; no setting explains it.\nseed_outlier: one run of dense has robust z 3.9; no setting explains it.\nseed_outlier: one run of floor has robust z 4.3; no setting explains it.\nseed_outlier: one run of product has robust z 6.3; no setting explains it.\nseed_outlier: one run of qonly has robust z -3.6; no setting explains it.\nWe did not explain these results. /research can examine them as new hypotheses."
+}

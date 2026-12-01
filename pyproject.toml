@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rba"
+version = "1.0.0"
+description = "Risk-coverage evaluation of abstention policies for retrieval-augmented QA (companion code for 'Abstain at the Reader, Not the Retriever')"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Om Anand" }]
+dependencies = ["numpy>=1.24"]
+keywords = ["selective prediction", "abstention", "AURC", "retrieval-augmented generation", "long-term memory"]
+
+[project.optional-dependencies]
+figures = ["matplotlib>=3.8"]
+dev = ["pytest>=7", "matplotlib>=3.8"]
+
+[project.urls]
+Repository = "https://github.com/o-anand/retrieval-bound-abstention"
+Paper = "https://github.com/o-anand/retrieval-bound-abstention/blob/main/paper/paper.pdf"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

@@ -1,0 +1,16 @@
+{
+ "_note": "SEALED",
+ "written": "2026-11-30 before E02 analysis (E01 already showed .948 vs .678 on the same items)",
+ "user": {
+  "prediction": "coverage drives the drop; near-miss ~.61",
+  "prob_hypothesis_wins": null,
+  "favored_arm": null
+ },
+ "organizer": {
+  "prob_hypothesis_wins": 0.6,
+  "p_a": 0.95,
+  "p_b": 0.6,
+  "expected_effect": "partial-full ~.27 [.17,.37]; LME full .678 vs BEAM .555 diff ~.12, CI may touch 0; nm-entity ~.585",
+  "minutes": 20
+ }
+}

@@ -1,0 +1,24 @@
+{
+ "from_experiments": [
+  "001-queryshift-v2-proxy-I9",
+  "001-queryshift-v2-proxy-I1",
+  "001-queryshift-v2-proxy-I3",
+  "E01-gate-regimes"
+ ],
+ "estimated_sigma": 0.137,
+ "sigma_basis": "same metric",
+ "top_surprises": [
+  "E01-gate-regimes: LME _abs dense .948 was a haystack-coverage artifact (traps ~32% embedded); full haystack gives .678",
+  "001-queryshift-v2-proxy-I3: Raw dense top-1 cosine separates LongMemEval real _abs at AUROC .948 (n=30) while synthetic traps reach only ~.61; z-normalising against the tail destroys this signal (.536). On LoCoMo all retrieval scores are at or below chance."
+ ],
+ "designs_used": [
+  "ab -> KILL",
+  "ab -> KILL",
+  "ab -> KILL",
+  "ab -> INCONCLUSIVE"
+ ],
+ "process_fixes": [
+  "assert equal haystack coverage per class and cached-vs-live embedding identity before any proxy reads a score",
+  "Never chain run_harness main + verdict.py final in the same command as the pilot gate; run check_state.py next alone after the pilot and stop on any failure. When n is capped by the data, write that cap into design.json so a pilot shortfall goes to the gate question up front."
+ ]
+}
